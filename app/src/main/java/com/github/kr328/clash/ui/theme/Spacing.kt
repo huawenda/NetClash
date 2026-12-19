@@ -25,7 +25,7 @@ object NetClashSpacing {
     val sectionTitleGap = sm
     val sectionHeaderHorizontal = cardMargin + cardPadding
     val sectionActionEnd = sectionHeaderHorizontal - sm
-    val pageTop = sm
+    val pageTop = 0.dp
     val pageBottom = xxl
     val emptyStateTop = xxl * 2
 
@@ -40,12 +40,12 @@ object NetClashSpacing {
     val avatarLargeSize = 92.dp
     val fabSize = 48.dp
     val topBarButtonSize = 46.dp
-    val topBarActionHeight = 56.dp
+    val topBarActionHeight = 52.dp
     val topBarActionPillHeight = 46.dp
     val topBarActionItemWidth = 42.dp
     val topBarIconSize = 24.dp
     val topBarHorizontal = 6.dp
-    val topBarFadeHeight = 16.dp
+    val topBarFadeHeight = 8.dp
     val floatingNavHeight = 55.5.dp
     val floatingNavMaxWidth = 329.dp
     val floatingNavSelectedHeight = 48.dp

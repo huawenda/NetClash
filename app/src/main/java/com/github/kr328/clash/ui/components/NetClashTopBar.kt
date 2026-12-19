@@ -1,7 +1,6 @@
 package com.github.kr328.clash.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -20,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,41 +56,65 @@ internal fun NetClashTopBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(palette.surfaceCanvas)
+            .drawBehind {
+                val canvas = palette.surfaceCanvas
+                val fadePx = NetClashSpacing.topBarFadeHeight.toPx()
+                val height = size.height.coerceAtLeast(1f)
+                val solidEnd = (size.height - fadePx).coerceAtLeast(1f)
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to canvas.copy(alpha = 0.98f),
+                            (solidEnd * 0.82f / height).coerceIn(0f, 1f) to
+                                canvas.copy(alpha = 0.96f),
+                            (solidEnd / height).coerceIn(0f, 1f) to
+                                canvas.copy(alpha = 0.88f),
+                            1f to canvas.copy(alpha = 0f),
+                        ),
+                    ),
+                )
+            }
             .statusBarsPadding()
-            .height(NetClashSpacing.topBarActionHeight)
-            .padding(horizontal = NetClashSpacing.topBarHorizontal),
+            .padding(bottom = NetClashSpacing.topBarFadeHeight),
         contentAlignment = Alignment.Center,
     ) {
-        if (onBack != null) {
-            FloatingBackButton(
-                onBack = onBack,
-                modifier = Modifier.align(Alignment.CenterStart),
-            )
-        }
-
-        Text(
-            text = title,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = titleInset),
-            style = MaterialTheme.typography.titleLarge,
-            color = palette.textPrimary,
-            textAlign = TextAlign.Center,
-            maxLines = titleMaxLines,
-            overflow = TextOverflow.Ellipsis,
-        )
+                .height(NetClashSpacing.topBarActionHeight)
+                .padding(horizontal = NetClashSpacing.topBarHorizontal),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (onBack != null) {
+                FloatingBackButton(
+                    onBack = onBack,
+                    modifier = Modifier.align(Alignment.CenterStart),
+                )
+            }
 
-        if (actions != null) {
-            FloatingSurface(
-                modifier = Modifier.align(Alignment.CenterEnd),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .height(NetClashSpacing.topBarActionPillHeight),
-                    verticalAlignment = Alignment.CenterVertically,
+            Text(
+                text = title,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = titleInset),
+                style = MaterialTheme.typography.titleLarge,
+                color = palette.textPrimary,
+                textAlign = TextAlign.Center,
+                maxLines = titleMaxLines,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            if (actions != null) {
+                FloatingSurface(
+                    modifier = Modifier.align(Alignment.CenterEnd),
                 ) {
-                    actions.invoke(this)
+                    Row(
+                        modifier = Modifier
+                            .height(NetClashSpacing.topBarActionPillHeight),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        actions.invoke(this)
+                    }
                 }
             }
         }

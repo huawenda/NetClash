@@ -45,12 +45,14 @@ object NetClashSpacing {
     val topBarActionItemWidth = 42.dp
     val topBarIconSize = 24.dp
     val topBarHorizontal = 6.dp
+    val topBarFadeHeight = 16.dp
     val floatingNavHeight = 55.5.dp
     val floatingNavMaxWidth = 329.dp
     val floatingNavSelectedHeight = 48.dp
     val floatingNavSidePadding = 4.dp
     val floatingNavItemHorizontalPadding = 23.5.dp
     val floatingNavIconSize = 24.dp
+    val bottomNavFadeHeight = 24.dp
     val contentMaxWidth = 600.dp
     val twoColumnMaxWidth = 1200.dp
 }

@@ -8,6 +8,15 @@
     <string name="home_forwarded">已转发 %1$s</string>
     <string name="home_message_no_profile">请先导入配置</string>
     <string name="home_message_start_failed">启动失败</string>
+    <string name="home_section_connection">连接状态</string>
+    <string name="home_section_traffic">流量</string>
+    <string name="home_profile_label">当前配置</string>
+    <string name="home_status_hint_no_profile">前往配置页选择或导入配置后即可连接</string>
+    <string name="home_status_hint_ready">配置已就绪，可以开始连接</string>
+    <string name="home_status_hint_connected">流量正通过当前配置转发</string>
+    <string name="home_traffic_forwarded">已转发流量</string>
+    <string name="home_traffic_hint_connected">每秒更新</string>
+    <string name="home_traffic_hint_idle">连接后开始统计</string>
 
     <string name="nav_home">首页</string>
     <string name="nav_proxy">代理</string>
@@ -22,6 +31,9 @@
     <string name="profiles_add_url">从 URL 导入</string>
     <string name="profiles_add_file">从文件导入</string>
     <string name="profiles_empty">暂无配置</string>
+    <string name="profiles_empty_hint">从 URL 或文件导入配置</string>
+    <string name="profiles_section_profiles">配置</string>
+    <string name="profiles_section_import">导入配置</string>
     <string name="profiles_type_url">订阅</string>
     <string name="profiles_type_file">文件</string>
     <string name="profiles_type_external">外部</string>
@@ -56,7 +68,13 @@
     <string name="proxy_sort_delay">按延迟</string>
     <string name="proxy_action_test">测试延迟</string>
     <string name="proxy_empty">暂无代理组</string>
-    <string name="proxy_delay_unavailable">—</string>
+    <string name="proxy_empty_nodes">暂无节点</string>
+    <string name="proxy_section_mode">代理模式</string>
+    <string name="proxy_section_groups">策略组</string>
+    <string name="proxy_section_nodes">节点</string>
+    <string name="proxy_group_none">未选择策略组</string>
+    <string name="proxy_view_compact">双列</string>
+    <string name="proxy_view_list">列表</string>
     <string name="proxy_delay_ms">%1$d ms</string>
 
     <string name="settings_section_appearance">外观</string>
@@ -69,10 +87,15 @@
     <string name="settings_enable_vpn_tip">重新连接后生效</string>
     <string name="settings_section_advanced">高级</string>
     <string name="settings_network">网络与 TUN</string>
+    <string name="settings_network_subtitle">VPN 选项与 TUN 栈模式</string>
     <string name="settings_override">覆写设置</string>
+    <string name="settings_override_subtitle">端口、常规与 DNS 覆写</string>
     <string name="settings_meta_features">内核功能</string>
+    <string name="settings_meta_features_subtitle">延迟、并发、Sniff 与 Geo 数据</string>
     <string name="settings_access_control">分应用代理</string>
+    <string name="settings_access_control_subtitle">管理走代理的应用</string>
     <string name="settings_logs">日志</string>
+    <string name="settings_logs_subtitle">查看内核与运行日志</string>
     <string name="settings_section_about">关于</string>
     <string name="settings_app_version">应用版本</string>
     <string name="settings_core_version">内核版本</string>

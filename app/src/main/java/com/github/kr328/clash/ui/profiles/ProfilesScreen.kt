@@ -5,28 +5,29 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,11 +47,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,6 +66,12 @@ import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
+import com.github.kr328.clash.ui.components.NetClashDropdownMenu
+import com.github.kr328.clash.ui.components.NetClashDropdownMenuItem
+import com.github.kr328.clash.ui.components.SectionHeader
+import com.github.kr328.clash.ui.components.SettingDivider
+import com.github.kr328.clash.ui.theme.NetClashPalette
+import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
 import java.util.concurrent.TimeUnit
 
@@ -98,6 +109,8 @@ fun ProfilesRoute(
         state = state,
         snackbarHostState = snackbarHostState,
         onAddClick = { showAddMenu = true },
+        onAddUrl = { showUrlDialog = true },
+        onAddFile = { filePicker.launch(arrayOf("*/*")) },
         onUpdateAll = viewModel::updateAll,
         onSelect = viewModel::select,
         onUpdate = viewModel::update,
@@ -163,6 +176,8 @@ fun ProfilesScreen(
     state: ProfilesUiState,
     snackbarHostState: SnackbarHostState,
     onAddClick: () -> Unit,
+    onAddUrl: () -> Unit,
+    onAddFile: () -> Unit,
     onUpdateAll: () -> Unit,
     onSelect: (Profile) -> Unit,
     onUpdate: (Profile) -> Unit,
@@ -205,8 +220,7 @@ fun ProfilesScreen(
     ) { inner ->
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(inner),
+                .fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
             if (!state.loading) {
@@ -217,24 +231,32 @@ fun ProfilesScreen(
                     contentPadding = PaddingValues(
                         start = LocalPageHorizontalMargin.current,
                         end = LocalPageHorizontalMargin.current,
-                        top = NetClashSpacing.pageTop,
+                        top = inner.calculateTopPadding() + NetClashSpacing.pageTop,
                         bottom = LocalPageBottomContentPadding.current,
                     ),
                     verticalArrangement = Arrangement.spacedBy(NetClashSpacing.sectionGap),
                 ) {
-                    if (state.profiles.isEmpty()) {
-                        item { EmptyProfilesCard(onAddClick = onAddClick) }
-                    } else {
-                        items(state.profiles, key = { it.uuid }) { profile ->
-                            ProfileCard(
-                                profile = profile,
+                    if (state.profiles.isNotEmpty()) {
+                        item {
+                            ProfilesGroupCard(
+                                profiles = state.profiles,
                                 enabled = !state.busy,
-                                onClick = { onSelect(profile) },
-                                onUpdate = { onUpdate(profile) },
-                                onEdit = { onEdit(profile) },
-                                onDelete = { onDelete(profile) },
+                                onSelect = onSelect,
+                                onUpdate = onUpdate,
+                                onEdit = onEdit,
+                                onDelete = onDelete,
                             )
                         }
+                    }
+                    item {
+                        ImportActionsCard(
+                            enabled = !state.busy,
+                            onAddUrl = onAddUrl,
+                            onAddFile = onAddFile,
+                        )
+                    }
+                    if (state.profiles.isEmpty()) {
+                        item { EmptyProfilesCard() }
                     }
                 }
             }
@@ -253,32 +275,37 @@ fun ProfilesScreen(
 }
 
 @Composable
-private fun EmptyProfilesCard(
-    onAddClick: () -> Unit,
+private fun ProfilesGroupCard(
+    profiles: List<Profile>,
+    enabled: Boolean,
+    onSelect: (Profile) -> Unit,
+    onUpdate: (Profile) -> Unit,
+    onEdit: (Profile) -> Unit,
+    onDelete: (Profile) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = NetClashPalette.current
+
     Card(
         modifier = modifier.fillMaxWidth(),
+        shape = NetClashShapeTokens.card,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            containerColor = palette.surfaceCard,
+            contentColor = palette.textPrimary,
         ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(NetClashSpacing.cardPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(NetClashSpacing.md),
-        ) {
-            Text(
-                text = stringResource(R.string.profiles_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Button(onClick = onAddClick, shape = CircleShape) {
-                Text(
-                    text = stringResource(R.string.profiles_add),
-                    style = MaterialTheme.typography.labelLarge,
+        Column(modifier = Modifier.fillMaxWidth()) {
+            SectionHeader(title = stringResource(R.string.profiles_section_profiles))
+            profiles.forEachIndexed { index, profile ->
+                ProfileRow(
+                    profile = profile,
+                    enabled = enabled,
+                    showDivider = index > 0,
+                    onClick = { onSelect(profile) },
+                    onUpdate = { onUpdate(profile) },
+                    onEdit = { onEdit(profile) },
+                    onDelete = { onDelete(profile) },
                 )
             }
         }
@@ -286,9 +313,10 @@ private fun EmptyProfilesCard(
 }
 
 @Composable
-private fun ProfileCard(
+private fun ProfileRow(
     profile: Profile,
     enabled: Boolean,
+    showDivider: Boolean,
     onClick: () -> Unit,
     onUpdate: () -> Unit,
     onEdit: () -> Unit,
@@ -296,50 +324,56 @@ private fun ProfileCard(
     modifier: Modifier = Modifier,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val palette = NetClashPalette.current
     val active = profile.active
-    val containerColor = if (active) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    }
-    val contentColor = if (active) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    val metaColor = if (active) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-        ),
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .selectable(
+                selected = active,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick,
+            ),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(enabled = enabled, onClick = onClick)
+                .heightIn(min = 64.dp)
                 .padding(
-                    start = NetClashSpacing.cardPadding,
+                    start = NetClashSpacing.rowHorizontal,
+                    end = NetClashSpacing.sm,
                     top = NetClashSpacing.md,
                     bottom = NetClashSpacing.md,
-                    end = NetClashSpacing.sm,
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(NetClashShapeTokens.iconTile)
+                    .background(
+                        if (active) palette.surfaceSelected else palette.surfaceCanvas,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(profileIconRes(profile.type)),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = if (active) palette.accentStrong else palette.textSecondary,
+                )
+            }
+            Spacer(Modifier.width(NetClashSpacing.lg))
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(NetClashSpacing.xs),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
                     text = profile.name,
                     style = MaterialTheme.typography.titleMedium,
-                    color = contentColor,
+                    color = if (active) palette.accentStrong else palette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -349,20 +383,20 @@ private fun ProfileCard(
                 ) {
                     Text(
                         text = stringResource(profileTypeLabelRes(profile.type)),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = metaColor,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.textSecondary,
                     )
                     if (active) {
                         StatusBadge(
                             text = stringResource(R.string.profiles_badge_active),
-                            container = MaterialTheme.colorScheme.primary,
-                            content = MaterialTheme.colorScheme.onPrimary,
+                            container = palette.surfaceSelected,
+                            content = palette.accentStrong,
                         )
                     } else if (!profile.imported) {
                         StatusBadge(
                             text = stringResource(R.string.profiles_badge_pending),
-                            container = MaterialTheme.colorScheme.secondaryContainer,
-                            content = MaterialTheme.colorScheme.onSecondaryContainer,
+                            container = MaterialTheme.colorScheme.surfaceVariant,
+                            content = palette.textSecondary,
                         )
                     }
                 }
@@ -375,30 +409,30 @@ private fun ProfileCard(
                     Icon(
                         painter = painterResource(R.drawable.ic_more_vert),
                         contentDescription = null,
-                        tint = contentColor,
+                        tint = palette.textSecondary,
                     )
                 }
-                DropdownMenu(
+                NetClashDropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                 ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.profiles_action_update)) },
+                    NetClashDropdownMenuItem(
+                        text = stringResource(R.string.profiles_action_update),
                         onClick = {
                             menuExpanded = false
                             onUpdate()
                         },
                         enabled = profile.imported && profile.type != Profile.Type.File,
                     )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.profiles_action_edit)) },
+                    NetClashDropdownMenuItem(
+                        text = stringResource(R.string.profiles_action_edit),
                         onClick = {
                             menuExpanded = false
                             onEdit()
                         },
                     )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.profiles_action_delete)) },
+                    NetClashDropdownMenuItem(
+                        text = stringResource(R.string.profiles_action_delete),
                         onClick = {
                             menuExpanded = false
                             onDelete()
@@ -407,7 +441,154 @@ private fun ProfileCard(
                 }
             }
         }
+        if (showDivider) {
+            SettingDivider(
+                startPadding = 64.dp,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
     }
+}
+
+@Composable
+private fun ImportActionsCard(
+    enabled: Boolean,
+    onAddUrl: () -> Unit,
+    onAddFile: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = NetClashPalette.current
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = NetClashShapeTokens.card,
+        colors = CardDefaults.cardColors(
+            containerColor = palette.surfaceCard,
+            contentColor = palette.textPrimary,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            SectionHeader(title = stringResource(R.string.profiles_section_import))
+            ImportActionRow(
+                iconRes = R.drawable.ic_link,
+                label = stringResource(R.string.profiles_add_url),
+                enabled = enabled,
+                onClick = onAddUrl,
+            )
+            ImportActionRow(
+                iconRes = R.drawable.ic_file,
+                label = stringResource(R.string.profiles_add_file),
+                enabled = enabled,
+                onClick = onAddFile,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ImportActionRow(
+    iconRes: Int,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = NetClashPalette.current
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .alpha(if (enabled) 1f else 0.38f)
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(
+                horizontal = NetClashSpacing.rowHorizontal,
+                vertical = NetClashSpacing.sm,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(NetClashSpacing.iconTileSize)
+                .clip(NetClashShapeTokens.iconTile)
+                .background(palette.surfaceSelected),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = palette.accentStrong,
+            )
+        }
+        Spacer(Modifier.width(NetClashSpacing.lg))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleMedium,
+            color = palette.accentStrong,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun EmptyProfilesCard(
+    modifier: Modifier = Modifier,
+) {
+    val palette = NetClashPalette.current
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = NetClashShapeTokens.card,
+        colors = CardDefaults.cardColors(
+            containerColor = palette.surfaceCard,
+            contentColor = palette.textPrimary,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            SectionHeader(title = stringResource(R.string.profiles_section_profiles))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 104.dp)
+                    .padding(
+                        start = NetClashSpacing.cardPadding,
+                        end = NetClashSpacing.cardPadding,
+                        bottom = NetClashSpacing.cardPadding,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(NetClashSpacing.xs),
+                ) {
+                    Text(
+                        text = stringResource(R.string.profiles_empty),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.textPrimary,
+                    )
+                    Text(
+                        text = stringResource(R.string.profiles_empty_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.textSecondary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun profileIconRes(type: Profile.Type): Int = when (type) {
+    Profile.Type.Url -> R.drawable.ic_link
+    Profile.Type.File -> R.drawable.ic_file
+    Profile.Type.External -> R.drawable.ic_route_outlined
 }
 
 @Composable

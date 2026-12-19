@@ -158,8 +158,7 @@ fun NetworkSettingsScreen(
     ) { inner ->
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(inner),
+                .fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
             LazyColumn(
@@ -169,7 +168,7 @@ fun NetworkSettingsScreen(
                 contentPadding = PaddingValues(
                     start = LocalPageHorizontalMargin.current,
                     end = LocalPageHorizontalMargin.current,
-                    top = NetClashSpacing.pageTop,
+                    top = inner.calculateTopPadding() + NetClashSpacing.pageTop,
                     bottom = LocalPageBottomContentPadding.current,
                 ),
                 verticalArrangement = Arrangement.spacedBy(NetClashSpacing.sectionGap),

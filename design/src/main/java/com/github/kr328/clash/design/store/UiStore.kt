@@ -62,6 +62,11 @@ class UiStore(context: Context) {
         defaultValue = ""
     )
 
+    var proxyCompactNodes: Boolean by store.boolean(
+        key = "proxy_compact_nodes",
+        defaultValue = false,
+    )
+
     var accessControlSort: AppInfoSort by store.enum(
         key = "access_control_sort",
         defaultValue = AppInfoSort.Label,

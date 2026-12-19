@@ -29,6 +29,7 @@ data class ProxyUiState(
     val now: String = "",
     val groupSelectable: Boolean = false,
     val sorting: ProxySort = ProxySort.Default,
+    val compactNodes: Boolean = false,
     val overrideMode: TunnelState.Mode? = null,
     val mode: TunnelState.Mode? = null,
     val testing: Boolean = false,
@@ -39,7 +40,12 @@ data class ProxyUiState(
 class ProxyViewModel(application: Application) : AndroidViewModel(application) {
     private val uiStore = UiStore(application)
 
-    private val _state = MutableStateFlow(ProxyUiState(sorting = uiStore.proxySort))
+    private val _state = MutableStateFlow(
+        ProxyUiState(
+            sorting = uiStore.proxySort,
+            compactNodes = uiStore.proxyCompactNodes,
+        ),
+    )
     val state: StateFlow<ProxyUiState> = _state.asStateFlow()
 
     private val app: Application
@@ -105,6 +111,7 @@ class ProxyViewModel(application: Application) : AndroidViewModel(application) {
                     overrideMode = overrideMode,
                     mode = overrideMode ?: tunnelMode ?: it.mode,
                     sorting = uiStore.proxySort,
+                    compactNodes = uiStore.proxyCompactNodes,
                     loading = false,
                     running = running,
                 )
@@ -165,6 +172,12 @@ class ProxyViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(sorting = sort) }
         val group = _state.value.selectedGroup ?: return
         viewModelScope.launch { loadGroup(group) }
+    }
+
+    fun setCompactNodes(compactNodes: Boolean) {
+        if (uiStore.proxyCompactNodes == compactNodes) return
+        uiStore.proxyCompactNodes = compactNodes
+        _state.update { it.copy(compactNodes = compactNodes) }
     }
 
     fun setMode(mode: TunnelState.Mode) {

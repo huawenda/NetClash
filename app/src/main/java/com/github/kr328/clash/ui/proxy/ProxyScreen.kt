@@ -1,6 +1,7 @@
 package com.github.kr328.clash.ui.proxy
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,22 +12,23 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -41,13 +43,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.kr328.clash.R
@@ -58,8 +63,14 @@ import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
+import com.github.kr328.clash.ui.components.NetClashDropdownMenu
+import com.github.kr328.clash.ui.components.NetClashDropdownMenuItem
+import com.github.kr328.clash.ui.components.SectionHeader
+import com.github.kr328.clash.ui.components.SettingDivider
 import com.github.kr328.clash.ui.theme.LATENCY_FAST_MS
 import com.github.kr328.clash.ui.theme.LATENCY_SLOW_MS
+import com.github.kr328.clash.ui.theme.NetClashPalette
+import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
 import com.github.kr328.clash.ui.theme.latencyFastColor
 import com.github.kr328.clash.ui.theme.latencyNormalColor
@@ -86,12 +97,12 @@ fun ProxyRoute(
         onSelectProxy = viewModel::selectProxy,
         onTestDelay = viewModel::testDelay,
         onSetSort = viewModel::setSort,
+        onSetCompactNodes = viewModel::setCompactNodes,
         onSetMode = viewModel::setMode,
         modifier = modifier,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProxyScreen(
     state: ProxyUiState,
@@ -100,10 +111,12 @@ fun ProxyScreen(
     onSelectProxy: (Proxy) -> Unit,
     onTestDelay: () -> Unit,
     onSetSort: (ProxySort) -> Unit,
+    onSetCompactNodes: (Boolean) -> Unit,
     onSetMode: (TunnelState.Mode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var sortMenuExpanded by remember { mutableStateOf(false) }
+    var groupMenuExpanded by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier,
@@ -145,60 +158,50 @@ fun ProxyScreen(
                     modifier = Modifier
                         .widthIn(max = NetClashSpacing.contentMaxWidth)
                         .fillMaxWidth()
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        .padding(
+                            start = LocalPageHorizontalMargin.current,
+                            end = LocalPageHorizontalMargin.current,
+                            top = NetClashSpacing.pageTop,
+                            bottom = LocalPageBottomContentPadding.current,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(NetClashSpacing.sectionGap),
                 ) {
                     if (state.running || state.groups.isNotEmpty()) {
-                        ModeRow(
+                        ModeCard(
                             mode = state.mode,
                             enabled = !state.refreshing,
                             onSetMode = onSetMode,
-                            modifier = Modifier.padding(
-                                start = LocalPageHorizontalMargin.current,
-                                end = LocalPageHorizontalMargin.current,
-                                top = NetClashSpacing.pageTop,
-                                bottom = NetClashSpacing.sm,
-                            ),
                         )
                     }
 
                     if (state.groups.isEmpty()) {
-                        EmptyProxyCard(
-                            modifier = Modifier.padding(
-                                start = LocalPageHorizontalMargin.current,
-                                end = LocalPageHorizontalMargin.current,
-                                top = if (state.running) NetClashSpacing.sm else NetClashSpacing.pageTop,
-                            ),
-                        )
+                        EmptyProxyCard()
                     } else {
-                        GroupChipsRow(
+                        GroupCard(
                             groups = state.groups,
                             selectedGroup = state.selectedGroup,
+                            expanded = groupMenuExpanded,
+                            onExpand = { groupMenuExpanded = true },
+                            onDismiss = { groupMenuExpanded = false },
                             onSelectGroup = onSelectGroup,
                         )
-                        LazyColumn(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
-                            contentPadding = PaddingValues(
-                                start = LocalPageHorizontalMargin.current,
-                                end = LocalPageHorizontalMargin.current,
-                                top = NetClashSpacing.sm,
-                                bottom = LocalPageBottomContentPadding.current,
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(NetClashSpacing.xs),
-                        ) {
-                            items(state.proxies, key = { it.name }) { proxy ->
-                                ProxyRow(
-                                    proxy = proxy,
-                                    selected = proxy.name == state.now,
-                                    selectable = state.groupSelectable,
-                                    onClick = { onSelectProxy(proxy) },
-                                )
-                            }
-                        }
+                        NodeCard(
+                            selectedGroup = state.selectedGroup,
+                            proxies = state.proxies,
+                            now = state.now,
+                            selectable = state.groupSelectable,
+                            compactNodes = state.compactNodes,
+                            onToggleCompact = {
+                                onSetCompactNodes(!state.compactNodes)
+                            },
+                            onSelectProxy = onSelectProxy,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
                     }
                 }
             }
+
             SnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier
@@ -227,14 +230,14 @@ private fun SortMenu(
             contentDescription = stringResource(R.string.proxy_sort_default),
             onClick = onExpand,
         )
-        DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        NetClashDropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
             listOf(
                 ProxySort.Default to R.string.proxy_sort_default,
                 ProxySort.Title to R.string.proxy_sort_title,
                 ProxySort.Delay to R.string.proxy_sort_delay,
             ).forEach { (sort, labelRes) ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(labelRes)) },
+                NetClashDropdownMenuItem(
+                    text = stringResource(labelRes),
                     onClick = { onSelect(sort) },
                     leadingIcon = {
                         if (current == sort) {
@@ -253,7 +256,7 @@ private fun SortMenu(
 }
 
 @Composable
-private fun ModeRow(
+private fun ModeCard(
     mode: TunnelState.Mode?,
     enabled: Boolean,
     onSetMode: (TunnelState.Mode) -> Unit,
@@ -264,44 +267,441 @@ private fun ModeRow(
         TunnelState.Mode.Global to R.string.proxy_mode_global,
         TunnelState.Mode.Direct to R.string.proxy_mode_direct,
     )
-    Row(
+
+    Card(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(NetClashSpacing.sm),
+        shape = NetClashShapeTokens.card,
+        colors = CardDefaults.cardColors(
+            containerColor = NetClashPalette.current.surfaceCard,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        modes.forEach { (item, labelRes) ->
-            FilterChip(
-                selected = mode == item,
-                onClick = { onSetMode(item) },
+        Column(modifier = Modifier.fillMaxWidth()) {
+            SectionHeader(title = stringResource(R.string.proxy_section_mode))
+            ModeSelector(
+                modes = modes,
+                mode = mode,
                 enabled = enabled,
-                label = { Text(stringResource(labelRes)) },
+                onSetMode = onSetMode,
+                modifier = Modifier.padding(
+                    start = NetClashSpacing.cardPadding,
+                    end = NetClashSpacing.cardPadding,
+                    bottom = NetClashSpacing.lg,
+                ),
             )
         }
     }
 }
 
 @Composable
-private fun GroupChipsRow(
+private fun ModeSelector(
+    modes: List<Pair<TunnelState.Mode, Int>>,
+    mode: TunnelState.Mode?,
+    enabled: Boolean,
+    onSetMode: (TunnelState.Mode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = NetClashPalette.current
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .clip(CircleShape)
+            .background(palette.surfaceCanvas)
+            .padding(NetClashSpacing.xs)
+            .alpha(if (enabled) 1f else 0.38f),
+        horizontalArrangement = Arrangement.spacedBy(NetClashSpacing.xs),
+    ) {
+        modes.forEach { (item, labelRes) ->
+            val selected = mode == item
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(if (selected) palette.surfaceCard else Color.Transparent)
+                    .selectable(
+                        selected = selected,
+                        enabled = enabled,
+                        role = Role.RadioButton,
+                        onClick = { onSetMode(item) },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(labelRes),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (selected) palette.accentStrong else palette.textSecondary,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupCard(
     groups: List<String>,
     selectedGroup: String?,
+    expanded: Boolean,
+    onExpand: () -> Unit,
+    onDismiss: () -> Unit,
     onSelectGroup: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyRow(
+    val palette = NetClashPalette.current
+
+    Card(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = LocalPageHorizontalMargin.current),
-        horizontalArrangement = Arrangement.spacedBy(NetClashSpacing.sm),
+        shape = NetClashShapeTokens.card,
+        colors = CardDefaults.cardColors(
+            containerColor = palette.surfaceCard,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        items(groups, key = { it }) { group ->
-            FilterChip(
-                selected = group == selectedGroup,
-                onClick = { onSelectGroup(group) },
-                label = {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            SectionHeader(title = stringResource(R.string.proxy_section_groups))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = NetClashSpacing.cardPadding,
+                        end = NetClashSpacing.cardPadding,
+                        bottom = NetClashSpacing.lg,
+                    ),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(CircleShape)
+                        .background(palette.surfaceCanvas)
+                        .clickable(
+                            role = Role.Button,
+                            onClick = onExpand,
+                        )
+                        .padding(horizontal = NetClashSpacing.lg),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        text = group,
+                        text = selectedGroup
+                            ?: stringResource(R.string.proxy_group_none),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (selectedGroup != null) {
+                            palette.accentStrong
+                        } else {
+                            palette.textSecondary
+                        },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Spacer(Modifier.width(NetClashSpacing.sm))
+                    Icon(
+                        painter = painterResource(R.drawable.ic_expand_more),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                        tint = palette.textSecondary,
+                    )
+                }
+                NetClashDropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = onDismiss,
+                ) {
+                    groups.forEach { group ->
+                        val selected = group == selectedGroup
+                        NetClashDropdownMenuItem(
+                            text = group,
+                            onClick = {
+                                onDismiss()
+                                onSelectGroup(group)
+                            },
+                            leadingIcon = {
+                                if (selected) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_check),
+                                        contentDescription = null,
+                                        tint = palette.accentStrong,
+                                    )
+                                } else {
+                                    Spacer(Modifier.size(24.dp))
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NodeCard(
+    selectedGroup: String?,
+    proxies: List<Proxy>,
+    now: String,
+    selectable: Boolean,
+    compactNodes: Boolean,
+    onToggleCompact: () -> Unit,
+    onSelectProxy: (Proxy) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = NetClashPalette.current
+    val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
+    val bottomPadding = NetClashSpacing.sm
+
+    LaunchedEffect(selectedGroup) {
+        listState.scrollToItem(0)
+        gridState.scrollToItem(0)
+    }
+    LaunchedEffect(compactNodes) {
+        listState.scrollToItem(0)
+        gridState.scrollToItem(0)
+    }
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = NetClashShapeTokens.card,
+        colors = CardDefaults.cardColors(
+            containerColor = palette.surfaceCard,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            SectionHeader(
+                title = stringResource(R.string.proxy_section_nodes),
+                modifier = Modifier.heightIn(min = 48.dp),
+                trailing = {
+                    if (proxies.isNotEmpty()) {
+                        NodeViewToggle(
+                            compactNodes = compactNodes,
+                            onToggle = onToggleCompact,
+                        )
+                    }
                 },
+            )
+            if (proxies.isEmpty()) {
+                EmptyCardMessage(
+                    text = stringResource(R.string.proxy_empty_nodes),
+                )
+            } else if (compactNodes) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 150.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        state = gridState,
+                        contentPadding = PaddingValues(
+                            start = 10.dp,
+                            end = 10.dp,
+                            bottom = bottomPadding,
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        gridItemsIndexed(
+                            items = proxies,
+                            key = { _, proxy -> proxy.name },
+                        ) { _, proxy ->
+                            CompactProxyTile(
+                                proxy = proxy,
+                                selected = proxy.name == now,
+                                selectable = selectable,
+                                onClick = { onSelectProxy(proxy) },
+                            )
+                        }
+                    }
+                    ScrollEdgeFades(
+                        canScrollForward = gridState.canScrollForward,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
+            } else {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth(),
+                        state = listState,
+                        contentPadding = PaddingValues(
+                            bottom = bottomPadding,
+                        ),
+                    ) {
+                        itemsIndexed(
+                            items = proxies,
+                            key = { _, proxy -> proxy.name },
+                        ) { index, proxy ->
+                            ProxyRow(
+                                proxy = proxy,
+                                selected = proxy.name == now,
+                                selectable = selectable,
+                                showDivider = index > 0,
+                                onClick = { onSelectProxy(proxy) },
+                            )
+                        }
+                    }
+                    ScrollEdgeFades(
+                        canScrollForward = listState.canScrollForward,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScrollEdgeFades(
+    canScrollForward: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val surface = NetClashPalette.current.surfaceCard
+
+    Box(modifier = modifier) {
+        if (canScrollForward) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(surface.copy(alpha = 0f), surface),
+                        ),
+                    ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun NodeViewToggle(
+    compactNodes: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = NetClashPalette.current
+    val label = stringResource(
+        if (compactNodes) R.string.proxy_view_list else R.string.proxy_view_compact,
+    )
+    val iconRes = if (compactNodes) {
+        R.drawable.ic_list_outlined
+    } else {
+        R.drawable.ic_grid_view
+    }
+
+    Box(
+        modifier = modifier
+            .height(48.dp)
+            .clip(CircleShape)
+            .clickable(
+                role = Role.Button,
+                onClick = onToggle,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .height(32.dp)
+                .clip(CircleShape)
+                .background(palette.surfaceSelected)
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(NetClashSpacing.xs),
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = palette.accentStrong,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.accentStrong,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompactProxyTile(
+    proxy: Proxy,
+    selected: Boolean,
+    selectable: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = NetClashPalette.current
+    val title = if (proxy.isGroup) proxy.name else proxy.title.ifBlank { proxy.name }
+    val subtitle = if (proxy.isGroup) proxy.type else proxy.subtitle.ifBlank { proxy.type }
+    val hasDelay = hasAvailableDelay(proxy.delay)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(NetClashShapeTokens.themePreview)
+            .background(
+                if (selected) palette.surfaceSelected else palette.surfaceCanvas,
+            )
+            .selectable(
+                selected = selected,
+                enabled = selectable,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .padding(
+                horizontal = 10.dp,
+                vertical = 8.dp,
+            ),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
+                ),
+                color = if (selected) palette.accentStrong else palette.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (selected) {
+                Spacer(Modifier.width(NetClashSpacing.xs))
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    modifier = Modifier.size(15.dp),
+                    tint = palette.accentStrong,
+                )
+            }
+            if (hasDelay) {
+                Spacer(Modifier.width(NetClashSpacing.xs))
+                DelayBadge(
+                    delay = proxy.delay,
+                    compact = true,
+                )
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = subtitle,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                ),
+                color = palette.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -312,124 +712,156 @@ private fun ProxyRow(
     proxy: Proxy,
     selected: Boolean,
     selectable: Boolean,
+    showDivider: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val container = if (selected) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        Color.Transparent
-    }
-    val content = if (selected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    val meta = if (selected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val palette = NetClashPalette.current
     val title = if (proxy.isGroup) proxy.name else proxy.title.ifBlank { proxy.name }
     val subtitle = if (proxy.isGroup) proxy.type else proxy.subtitle.ifBlank { proxy.type }
+    val hasDelay = hasAvailableDelay(proxy.delay)
 
-    Row(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .background(container)
             .selectable(
                 selected = selected,
                 enabled = selectable,
                 role = Role.RadioButton,
                 onClick = onClick,
-            )
-            .heightIn(min = NetClashSpacing.minTouchTarget)
-            .padding(
-                horizontal = NetClashSpacing.cardPadding,
-                vertical = NetClashSpacing.sm,
             ),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(NetClashSpacing.xs),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = NetClashSpacing.rowMinHeightCompact)
+                .padding(
+                    horizontal = NetClashSpacing.rowHorizontal,
+                    vertical = NetClashSpacing.sm,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = content,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (subtitle.isNotBlank()) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = meta,
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (selected) palette.accentStrong else palette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (subtitle.isNotBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (hasDelay) {
+                Spacer(Modifier.width(NetClashSpacing.md))
+                DelayBadge(delay = proxy.delay)
+            }
+            if (selected) {
+                Spacer(Modifier.width(NetClashSpacing.sm))
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = palette.accentStrong,
+                )
             }
         }
-        Spacer(Modifier.width(NetClashSpacing.sm))
-        DelayText(delay = proxy.delay)
-        if (selected) {
-            Spacer(Modifier.width(NetClashSpacing.xs))
-            Icon(
-                painter = painterResource(R.drawable.ic_check),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = content,
+        if (showDivider) {
+            SettingDivider(
+                startPadding = NetClashSpacing.rowHorizontal,
+                modifier = Modifier.align(Alignment.TopCenter),
             )
         }
     }
 }
 
 @Composable
-private fun DelayText(
+private fun DelayBadge(
     delay: Int,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
-    val available = delay in 0..Short.MAX_VALUE
+    if (!hasAvailableDelay(delay)) return
+
+    val palette = NetClashPalette.current
     val color = when {
-        !available -> MaterialTheme.colorScheme.onSurfaceVariant
         delay <= LATENCY_FAST_MS -> latencyFastColor()
         delay <= LATENCY_SLOW_MS -> latencyNormalColor()
         else -> latencySlowColor()
     }
-    Text(
-        text = if (available) {
-            stringResource(R.string.proxy_delay_ms, delay)
-        } else {
-            stringResource(R.string.proxy_delay_unavailable)
-        },
-        modifier = modifier,
-        style = MaterialTheme.typography.labelMedium,
-        color = color,
-        maxLines = 1,
-    )
+    val container = color.copy(alpha = 0.12f)
+
+    Box(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(container)
+            .padding(
+                horizontal = if (compact) 6.dp else 10.dp,
+                vertical = if (compact) 2.dp else NetClashSpacing.xs,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.proxy_delay_ms, delay),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = if (compact) 11.sp else 12.sp,
+                lineHeight = if (compact) 14.sp else 16.sp,
+            ),
+            color = color,
+            maxLines = 1,
+        )
+    }
 }
+
+private fun hasAvailableDelay(delay: Int): Boolean = delay in 0..Short.MAX_VALUE
 
 @Composable
 private fun EmptyProxyCard(modifier: Modifier = Modifier) {
     Card(
-        modifier = modifier,
+        modifier = modifier.fillMaxWidth(),
+        shape = NetClashShapeTokens.card,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            containerColor = NetClashPalette.current.surfaceCard,
         ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(NetClashSpacing.cardPadding),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(R.string.proxy_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            SectionHeader(title = stringResource(R.string.proxy_section_groups))
+            EmptyCardMessage(text = stringResource(R.string.proxy_empty))
         }
+    }
+}
+
+@Composable
+private fun EmptyCardMessage(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 88.dp)
+            .padding(
+                start = NetClashSpacing.cardPadding,
+                end = NetClashSpacing.cardPadding,
+                bottom = NetClashSpacing.cardPadding,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = NetClashPalette.current.textSecondary,
+        )
     }
 }

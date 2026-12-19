@@ -1,6 +1,6 @@
 package com.github.kr328.clash.ui.components
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -20,20 +20,23 @@ import com.github.kr328.clash.ui.theme.NetClashSpacing
 internal fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
-    Box(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = NetClashSpacing.sectionHeaderHeight)
             .padding(horizontal = NetClashSpacing.cardPadding),
-        contentAlignment = Alignment.CenterStart,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = title,
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.labelMedium,
             color = NetClashPalette.current.accentText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        trailing?.invoke()
     }
 }

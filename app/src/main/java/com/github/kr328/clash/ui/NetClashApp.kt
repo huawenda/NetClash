@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -125,6 +126,9 @@ fun NetClashApp(onDarkModeChange: (DarkMode) -> Unit = {}) {
                     ) {
                         ScreenFor(current, onDarkModeChange)
                     }
+                    BottomNavigationScrim(
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
                     FloatingNavigationBar(
                         destinations = Destination.entries,
                         current = current,
@@ -198,6 +202,33 @@ fun NetClashApp(onDarkModeChange: (DarkMode) -> Unit = {}) {
             }
         }
     }
+}
+
+@Composable
+private fun BottomNavigationScrim(
+    modifier: Modifier = Modifier,
+) {
+    val canvas = NetClashPalette.current.surfaceCanvas
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0f to canvas.copy(alpha = 0f),
+                        0.5f to canvas.copy(alpha = 0.72f),
+                        1f to canvas,
+                    ),
+                ),
+            )
+            .navigationBarsPadding()
+            .height(
+                NetClashSpacing.floatingNavHeight +
+                    NetClashSpacing.bottomNavFadeHeight +
+                    NetClashSpacing.sm,
+            ),
+    )
 }
 
 @Composable

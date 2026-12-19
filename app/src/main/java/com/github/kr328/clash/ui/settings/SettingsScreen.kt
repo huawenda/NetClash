@@ -47,9 +47,10 @@ import com.github.kr328.clash.design.model.DarkMode
 import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.components.NetClashTopBar
+import com.github.kr328.clash.ui.components.HubRow
+import com.github.kr328.clash.ui.components.NetClashSwitch
 import com.github.kr328.clash.ui.components.SettingRow
 import com.github.kr328.clash.ui.components.SettingsSection
-import com.github.kr328.clash.ui.components.SwitchRow
 import com.github.kr328.clash.ui.theme.NetClashSpacing
 
 @Composable
@@ -148,8 +149,7 @@ fun SettingsScreen(
     ) { inner ->
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(inner),
+                .fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
             LazyColumn(
@@ -159,7 +159,7 @@ fun SettingsScreen(
                 contentPadding = PaddingValues(
                     start = LocalPageHorizontalMargin.current,
                     end = LocalPageHorizontalMargin.current,
-                    top = NetClashSpacing.pageTop,
+                    top = inner.calculateTopPadding() + NetClashSpacing.pageTop,
                     bottom = LocalPageBottomContentPadding.current,
                 ),
                 verticalArrangement = Arrangement.spacedBy(NetClashSpacing.sectionGap),
@@ -169,9 +169,11 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_section_appearance),
                         dividers = false,
                     ) {
-                        SettingRow(
-                            label = stringResource(R.string.settings_theme),
-                            value = stringResource(themeLabelRes(state.darkMode)),
+                        HubRow(
+                            title = stringResource(R.string.settings_theme),
+                            subtitle = stringResource(themeLabelRes(state.darkMode)),
+                            iconRes = R.drawable.ic_palette,
+                            iconColor = Color(0xFFB46CE8),
                             onClick = onThemeClick,
                         )
                     }
@@ -181,10 +183,16 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_section_connection),
                         dividers = false,
                     ) {
-                        SwitchRow(
-                            label = stringResource(R.string.settings_enable_vpn),
+                        HubRow(
+                            title = stringResource(R.string.settings_enable_vpn),
+                            subtitle = stringResource(R.string.settings_enable_vpn_tip),
+                            iconRes = R.drawable.ic_vpn_lock,
+                            iconColor = Color(0xFF229AF0),
                             checked = state.enableVpn,
                             onCheckedChange = onVpnChange,
+                            trailing = {
+                                NetClashSwitch(checked = state.enableVpn)
+                            },
                         )
                     }
                 }
@@ -193,29 +201,39 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_section_advanced),
                         dividers = false,
                     ) {
-                        SettingRow(
-                            label = stringResource(R.string.settings_network),
-                            value = "",
+                        HubRow(
+                            title = stringResource(R.string.settings_network),
+                            subtitle = stringResource(R.string.settings_network_subtitle),
+                            iconRes = R.drawable.ic_route_outlined,
+                            iconColor = Color(0xFF2FBBCD),
                             onClick = onOpenNetwork,
                         )
-                        SettingRow(
-                            label = stringResource(R.string.settings_override),
-                            value = "",
+                        HubRow(
+                            title = stringResource(R.string.settings_override),
+                            subtitle = stringResource(R.string.settings_override_subtitle),
+                            iconRes = R.drawable.ic_sort,
+                            iconColor = Color(0xFFED9B19),
                             onClick = onOpenOverride,
                         )
-                        SettingRow(
-                            label = stringResource(R.string.settings_meta_features),
-                            value = "",
+                        HubRow(
+                            title = stringResource(R.string.settings_meta_features),
+                            subtitle = stringResource(R.string.settings_meta_features_subtitle),
+                            iconRes = R.drawable.ic_settings_outlined,
+                            iconColor = Color(0xFF3E72ED),
                             onClick = onOpenMetaFeatures,
                         )
-                        SettingRow(
-                            label = stringResource(R.string.settings_access_control),
-                            value = "",
+                        HubRow(
+                            title = stringResource(R.string.settings_access_control),
+                            subtitle = stringResource(R.string.settings_access_control_subtitle),
+                            iconRes = R.drawable.ic_grid_view,
+                            iconColor = Color(0xFF49C442),
                             onClick = onOpenAccessControl,
                         )
-                        SettingRow(
-                            label = stringResource(R.string.settings_logs),
-                            value = "",
+                        HubRow(
+                            title = stringResource(R.string.settings_logs),
+                            subtitle = stringResource(R.string.settings_logs_subtitle),
+                            iconRes = R.drawable.ic_file,
+                            iconColor = Color(0xFFEC7D27),
                             onClick = onOpenLogs,
                         )
                     }

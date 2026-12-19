@@ -38,15 +38,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -56,6 +59,7 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.kr328.clash.R
+import com.github.kr328.clash.common.compat.foreground
 import com.github.kr328.clash.design.model.AppInfo
 import com.github.kr328.clash.design.model.AppInfoSort
 import com.github.kr328.clash.ui.components.NetClashDropdownMenu
@@ -67,6 +71,9 @@ import com.github.kr328.clash.ui.components.SettingDivider
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 @Composable
 fun AccessControlRoute(
@@ -373,6 +380,28 @@ private fun AppsCard(
     }
 }
 
+private object AppIconCache {
+    private val icons = ConcurrentHashMap<String, ImageBitmap>()
+
+    fun get(key: String): ImageBitmap? = icons[key]
+
+    suspend fun load(
+        context: android.content.Context,
+        packageName: String,
+        key: String,
+    ): ImageBitmap? {
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                context.packageManager
+                    .getApplicationIcon(packageName)
+                    .foreground()
+                    .toBitmap(128, 128)
+                    .asImageBitmap()
+            }.getOrNull()?.also { icons[key] = it }
+        }
+    }
+}
+
 @Composable
 private fun AppRow(
     app: AppInfo,
@@ -382,8 +411,15 @@ private fun AppRow(
     modifier: Modifier = Modifier,
 ) {
     val palette = NetClashPalette.current
-    val icon = remember(app.packageName, app.updateDate) {
-        app.icon.toBitmap(128, 128).asImageBitmap()
+    val context = LocalContext.current
+    val iconKey = "${app.packageName}:${app.updateDate}"
+    val icon by produceState<ImageBitmap?>(
+        initialValue = AppIconCache.get(iconKey),
+        key1 = iconKey,
+    ) {
+        if (value == null) {
+            value = AppIconCache.load(context, app.packageName, iconKey)
+        }
     }
 
     Box(
@@ -405,14 +441,22 @@ private fun AppRow(
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(
-                bitmap = icon,
-                contentDescription = null,
+            Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(NetClashShapeTokens.themePreview),
-                contentScale = ContentScale.Fit,
-            )
+                    .clip(NetClashShapeTokens.themePreview)
+                    .background(palette.surfaceCanvas),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (icon != null) {
+                    Image(
+                        bitmap = icon!!,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit,
+                    )
+                }
+            }
             Spacer(Modifier.width(14.dp))
             Column(
                 modifier = Modifier.weight(1f),

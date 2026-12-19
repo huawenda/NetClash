@@ -2,25 +2,23 @@
 
 > 更新时间：2026-12-19  
 > 分支：`feat/compose-ui`  
-> 当前 HEAD：`feat(ui): 统一兼容入口到 Compose 主界面`（最近一批，本提交）
+> 当前 HEAD：`perf(ui): 优化分应用代理图标加载`（最近一批，本提交）
 
 ## 1. Git 状态
 
-- 当前分支比 `origin/feat/compose-ui` 领先 10 个提交，工作区干净。
+- 当前分支比 `origin/feat/compose-ui` 领先 11 个提交，工作区干净。
 - 最近提交：
   - `bdd8b600 feat(ui): 按 Telegram 风格重做主题、组件与导航`
   - `b914b719 feat(ui): 完成首页、代理、配置与设置主页迁移`
   - `1c9e1397 feat(ui): 迁移日志页与分应用代理页并补充交接文档`
   - `feat(ui): 迁移实时日志详情与文件管理页`
   - `feat(ui): 迁移帮助页与外部资源页`
-  - `feat(ui): 迁移配置属性页`（最近一批）
   - `feat(ui): 迁移配置属性页`
-  - `feat(ui): 迁移新建配置页与应用设置页`（最近一批）
   - `feat(ui): 迁移新建配置页与应用设置页`
-  - `feat(ui): 迁移异常页`（最近一批）
   - `feat(ui): 迁移异常页`
-  - `feat(ui): 统一兼容入口到 Compose 主界面`（最近一批）
-- 已提交：日志列表页、分应用代理页、日志详情页、文件管理页、帮助页、外部资源页、配置属性页、新建配置页、应用设置页、异常页、兼容入口收口。
+  - `feat(ui): 统一兼容入口到 Compose 主界面`
+  - `perf(ui): 优化分应用代理图标加载`（最近一批）
+- 已提交：日志列表页、分应用代理页、日志详情页、文件管理页、帮助页、外部资源页、配置属性页、新建配置页、应用设置页、异常页、兼容入口收口、分应用代理图标加载优化。
 
 ## 2. 已提交完成内容
 
@@ -237,6 +235,17 @@
   - 检查动态快捷方式已注册（`toggle_clash` / `start_clash` / `stop_clash`，指向 `ExternalControlActivity`）
   - 拨号暗码广播无法从 adb shell 发送（系统权限限制），逻辑改动简单，未做真机触发验证
 
+### 3.11 分应用代理图标加载优化（已提交）
+
+- 问题：`AccessControlViewModel.loadInstalledApps` 通过 `PackageInfo.toAppInfo` 同步为全部应用加载图标，首次进入需数秒。
+- 改动：
+  - 列表加载阶段只读取名称/包名/安装时间/更新时间等元数据，不再加载图标
+  - `AccessControlScreen.AppRow` 改为 `produceState` + `Dispatchers.IO` 异步加载图标，带 `ConcurrentHashMap` 内存缓存（按包名 + 更新时间）
+  - 图标未加载完成时显示浅色占位方块，加载后显示应用图标
+- 设备验证：
+  - 进入分应用代理后列表快速出现（约 1 秒内可见列表与首屏图标）
+  - 首屏图标与滚动后的新行图标均正常加载，无空白残留
+
 ## 4. 设备与验证状态
 
 - 已连接 ADB 设备：`V2408A`（序列号 `10AF1N17CX0048U`），Android 17，分辨率 `1440×3168`，`560 dpi`（`1dp ≈ 3.5px`）。
@@ -279,7 +288,6 @@ adb shell monkey -p com.netscope.clash -c android.intent.category.LAUNCHER 1
 ### 6.2 现有 Compose 页面待打磨
 
 - 配置页、设置页相关 `AlertDialog`、`OutlinedTextField` 仍是 Material 默认样式，可统一成 Telegram 风格。
-- `AccessControlViewModel` 首次加载会为 106 个应用同步读取图标，实测约数秒，可评估并发加载或懒加载优化。
 - 分应用代理的剪贴板导入导出和选择后服务重启逻辑尚未在设备上做实际修改测试。
 
 ### 6.3 最终验收与清理
@@ -292,7 +300,7 @@ adb shell monkey -p com.netscope.clash -c android.intent.category.LAUNCHER 1
 
 ## 7. 推荐下一步
 
-1. 做弹窗 / `OutlinedTextField` 风格统一，以及分应用代理加载优化等精修项。
+1. 做弹窗 / `OutlinedTextField` 风格统一精修。
 2. 做暗色模式、RTL、大字体/TalkBack、宽屏 Rail 专项验收。
 3. 清理旧 View 页面与 `design` 旧资源。
 

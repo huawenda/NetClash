@@ -7,13 +7,14 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.kr328.clash.R
 import com.github.kr328.clash.design.model.AppInfo
 import com.github.kr328.clash.design.model.AppInfoSort
 import com.github.kr328.clash.design.store.UiStore
-import com.github.kr328.clash.design.util.toAppInfo
 import com.github.kr328.clash.remote.StatusClient
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.util.startClashService
@@ -223,6 +224,7 @@ class AccessControlViewModel(application: Application) : AndroidViewModel(applic
         withContext(Dispatchers.IO) {
             val app = getApplication<Application>()
             val pm = app.packageManager
+            val placeholderIcon = ColorDrawable(Color.TRANSPARENT)
             pm.getInstalledPackages(PackageManager.GET_PERMISSIONS)
                 .asSequence()
                 .filter { it.packageName != app.packageName }
@@ -234,7 +236,13 @@ class AccessControlViewModel(application: Application) : AndroidViewModel(applic
                 .map { packageInfo ->
                     val appInfo = packageInfo.applicationInfo!!
                     InstalledApp(
-                        info = packageInfo.toAppInfo(pm),
+                        info = AppInfo(
+                            packageName = packageInfo.packageName,
+                            label = appInfo.loadLabel(pm).toString(),
+                            icon = placeholderIcon,
+                            installTime = packageInfo.firstInstallTime,
+                            updateDate = packageInfo.lastUpdateTime,
+                        ),
                         isSystemApp = appInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0,
                     )
                 }

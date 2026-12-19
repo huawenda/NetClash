@@ -52,6 +52,7 @@ import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.HubRow
 import com.github.kr328.clash.ui.components.NetClashDialog
+import com.github.kr328.clash.ui.components.NetClashDialogOptionRow
 import com.github.kr328.clash.ui.components.NetClashSwitch
 import com.github.kr328.clash.ui.components.SettingRow
 import com.github.kr328.clash.ui.components.SettingsSection
@@ -321,30 +322,15 @@ private fun ThemeDialog(
         title = stringResource(R.string.settings_theme),
         onDismissRequest = onDismiss,
         onDismiss = onDismiss,
+        contentBleed = true,
         content = {
             Column {
                 options.forEach { (mode, labelRes) ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = NetClashSpacing.minTouchTarget)
-                            .selectable(
-                                selected = current == mode,
-                                role = Role.RadioButton,
-                                onClick = { onSelect(mode) },
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(NetClashSpacing.sm),
-                    ) {
-                        RadioButton(
-                            selected = current == mode,
-                            onClick = null,
-                        )
-                        Text(
-                            text = stringResource(labelRes),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
+                    NetClashDialogOptionRow(
+                        text = stringResource(labelRes),
+                        selected = current == mode,
+                        onClick = { onSelect(mode) },
+                    )
                 }
             }
         },

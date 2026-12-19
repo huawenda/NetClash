@@ -46,6 +46,7 @@ import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashDialog
+import com.github.kr328.clash.ui.components.NetClashDialogOptionRow
 import com.github.kr328.clash.ui.components.SettingRow
 import com.github.kr328.clash.ui.components.SettingsSection
 import com.github.kr328.clash.ui.components.SwitchRow
@@ -262,30 +263,15 @@ private fun <T> OptionDialog(
         title = title,
         onDismissRequest = onDismiss,
         onDismiss = onDismiss,
+        contentBleed = true,
         content = {
             Column {
                 options.forEach { (value, label) ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = NetClashSpacing.minTouchTarget)
-                            .selectable(
-                                selected = current == value,
-                                role = Role.RadioButton,
-                                onClick = { onSelect(value) },
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(NetClashSpacing.sm),
-                    ) {
-                        RadioButton(
-                            selected = current == value,
-                            onClick = null,
-                        )
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
+                    NetClashDialogOptionRow(
+                        text = label,
+                        selected = current == value,
+                        onClick = { onSelect(value) },
+                    )
                 }
             }
         },

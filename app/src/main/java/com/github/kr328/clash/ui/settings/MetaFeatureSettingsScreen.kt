@@ -36,6 +36,7 @@ import com.github.kr328.clash.core.model.ConfigurationOverride
 import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.components.NetClashTopBar
+import com.github.kr328.clash.ui.components.NetClashDialog
 import com.github.kr328.clash.ui.components.SettingRow
 import com.github.kr328.clash.ui.components.SettingsSection
 import com.github.kr328.clash.ui.theme.NetClashSpacing
@@ -106,25 +107,16 @@ fun MetaFeatureSettingsRoute(
     )
 
     if (showResetDialog) {
-        AlertDialog(
+        NetClashDialog(
+            title = stringResource(R.string.override_reset),
             onDismissRequest = { showResetDialog = false },
-            title = { Text(stringResource(R.string.override_reset)) },
-            text = { Text(stringResource(R.string.override_reset_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showResetDialog = false
-                        viewModel.reset()
-                    },
-                ) {
-                    Text(stringResource(R.string.action_confirm))
-                }
+            message = stringResource(R.string.override_reset_message),
+            confirmText = stringResource(R.string.action_confirm),
+            onConfirm = {
+                showResetDialog = false
+                viewModel.reset()
             },
-            dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+            onDismiss = { showResetDialog = false },
         )
     }
 }

@@ -45,6 +45,7 @@ import com.github.kr328.clash.service.model.AccessControlMode
 import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.components.NetClashTopBar
+import com.github.kr328.clash.ui.components.NetClashDialog
 import com.github.kr328.clash.ui.components.SettingRow
 import com.github.kr328.clash.ui.components.SettingsSection
 import com.github.kr328.clash.ui.components.SwitchRow
@@ -257,10 +258,11 @@ private fun <T> OptionDialog(
     onDismiss: () -> Unit,
     onSelect: (T) -> Unit,
 ) {
-    AlertDialog(
+    NetClashDialog(
+        title = title,
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
+        onDismiss = onDismiss,
+        content = {
             Column {
                 options.forEach { (value, label) ->
                     Row(
@@ -285,12 +287,6 @@ private fun <T> OptionDialog(
                         )
                     }
                 }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
             }
         },
     )

@@ -71,6 +71,8 @@ import com.github.kr328.clash.design.util.elapsedIntervalString
 import com.github.kr328.clash.design.util.toBytesString
 import com.github.kr328.clash.ui.components.NetClashDropdownMenu
 import com.github.kr328.clash.ui.components.NetClashDropdownMenuItem
+import com.github.kr328.clash.ui.components.NetClashDialog
+import com.github.kr328.clash.ui.components.NetClashTextField
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
 import com.github.kr328.clash.ui.theme.NetClashPalette
@@ -308,64 +310,42 @@ fun FilesScreen(
         val trimmed = name.trim()
         val valid = isValidFileName(trimmed)
 
-        AlertDialog(
+        NetClashDialog(
+            title = stringResource(R.string.files_name_dialog_title),
             onDismissRequest = onDismissNameDialog,
-            title = { Text(stringResource(R.string.files_name_dialog_title)) },
-            text = {
-                OutlinedTextField(
+            content = {
+                NetClashTextField(
                     value = name,
                     onValueChange = { name = it },
                     singleLine = true,
                     isError = name.isNotEmpty() && !valid,
                     supportingText = if (name.isNotEmpty() && !valid) {
-                        {
-                            Text(stringResource(R.string.files_name_invalid))
-                        }
+                        stringResource(R.string.files_name_invalid)
                     } else {
                         null
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
             },
-            confirmButton = {
-                TextButton(
-                    onClick = { onConfirmName(trimmed) },
-                    enabled = valid,
-                ) {
-                    Text(stringResource(R.string.action_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismissNameDialog) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+            confirmText = stringResource(R.string.action_confirm),
+            onConfirm = { onConfirmName(trimmed) },
+            confirmEnabled = valid,
+            onDismiss = onDismissNameDialog,
         )
     }
 
     deleteTarget?.let { target ->
-        AlertDialog(
+        NetClashDialog(
+            title = stringResource(R.string.files_delete_title),
             onDismissRequest = { deleteTarget = null },
-            title = { Text(stringResource(R.string.files_delete_title)) },
-            text = { Text(stringResource(R.string.files_delete_message, target.name)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        deleteTarget = null
-                        onDelete(target)
-                    },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = palette.error,
-                    ),
-                ) {
-                    Text(stringResource(R.string.files_action_delete))
-                }
+            message = stringResource(R.string.files_delete_message, target.name),
+            confirmText = stringResource(R.string.files_action_delete),
+            destructive = true,
+            onConfirm = {
+                deleteTarget = null
+                onDelete(target)
             },
-            dismissButton = {
-                TextButton(onClick = { deleteTarget = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+            onDismiss = { deleteTarget = null },
         )
     }
 }

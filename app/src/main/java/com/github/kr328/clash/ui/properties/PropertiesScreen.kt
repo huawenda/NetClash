@@ -51,6 +51,8 @@ import com.github.kr328.clash.common.util.setUUID
 import com.github.kr328.clash.core.Clash
 import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.ui.components.HubRow
+import com.github.kr328.clash.ui.components.NetClashDialog
+import com.github.kr328.clash.ui.components.NetClashTextField
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
 import com.github.kr328.clash.ui.components.SettingRow
@@ -201,29 +203,17 @@ fun PropertiesRoute(
     }
 
     if (showExitConfirm) {
-        val palette = NetClashPalette.current
-        AlertDialog(
+        NetClashDialog(
+            title = stringResource(R.string.properties_exit_title),
             onDismissRequest = { showExitConfirm = false },
-            title = { Text(stringResource(R.string.properties_exit_title)) },
-            text = { Text(stringResource(R.string.properties_exit_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showExitConfirm = false
-                        onExit()
-                    },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = palette.error,
-                    ),
-                ) {
-                    Text(stringResource(R.string.action_confirm))
-                }
+            message = stringResource(R.string.properties_exit_message),
+            confirmText = stringResource(R.string.action_confirm),
+            destructive = true,
+            onConfirm = {
+                showExitConfirm = false
+                onExit()
             },
-            dismissButton = {
-                TextButton(onClick = { showExitConfirm = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+            onDismiss = { showExitConfirm = false },
         )
     }
 }
@@ -399,39 +389,28 @@ private fun PropertyTextDialog(
     var value by remember(initial) { mutableStateOf(initial) }
     val valid = validator(value)
 
-    AlertDialog(
+    NetClashDialog(
+        title = title,
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
+        onDismiss = onDismiss,
+        content = {
+            NetClashTextField(
                 value = value,
                 onValueChange = { value = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(placeholder) },
+                placeholder = placeholder,
                 singleLine = true,
                 isError = value.isNotEmpty() && !valid,
                 supportingText = if (value.isNotEmpty() && !valid) {
-                    {
-                        Text(errorText)
-                    }
+                    errorText
                 } else {
                     null
                 },
             )
         },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(value) },
-                enabled = valid,
-            ) {
-                Text(stringResource(R.string.action_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
+        confirmText = stringResource(R.string.action_confirm),
+        onConfirm = { onConfirm(value) },
+        confirmEnabled = valid,
     )
 }
 

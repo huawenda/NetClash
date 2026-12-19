@@ -51,6 +51,7 @@ import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.HubRow
+import com.github.kr328.clash.ui.components.NetClashDialog
 import com.github.kr328.clash.ui.components.NetClashSwitch
 import com.github.kr328.clash.ui.components.SettingRow
 import com.github.kr328.clash.ui.components.SettingsSection
@@ -316,10 +317,11 @@ private fun ThemeDialog(
         DarkMode.ForceLight to R.string.settings_theme_light,
         DarkMode.ForceDark to R.string.settings_theme_dark,
     )
-    AlertDialog(
+    NetClashDialog(
+        title = stringResource(R.string.settings_theme),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_theme)) },
-        text = {
+        onDismiss = onDismiss,
+        content = {
             Column {
                 options.forEach { (mode, labelRes) ->
                     Row(
@@ -344,12 +346,6 @@ private fun ThemeDialog(
                         )
                     }
                 }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
             }
         },
     )

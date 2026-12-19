@@ -2,10 +2,6 @@ package com.github.kr328.clash.ui.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +10,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.github.kr328.clash.R
+import com.github.kr328.clash.ui.components.NetClashDialog
+import com.github.kr328.clash.ui.components.NetClashTextField
 import com.github.kr328.clash.ui.components.RadioOptionDialog
 import com.github.kr328.clash.ui.components.SettingRow
 
@@ -169,11 +167,12 @@ internal fun TextInputDialog(
     validator: (String) -> Boolean = { true },
 ) {
     var text by remember { mutableStateOf(initial) }
-    AlertDialog(
+    NetClashDialog(
+        title = title,
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
+        onDismiss = onDismiss,
+        content = {
+            NetClashTextField(
                 value = text,
                 onValueChange = { text = it },
                 modifier = Modifier.fillMaxWidth(),
@@ -181,19 +180,9 @@ internal fun TextInputDialog(
                 isError = !validator(text),
             )
         },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(text) },
-                enabled = validator(text),
-            ) {
-                Text(stringResource(R.string.action_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
+        confirmText = stringResource(R.string.action_confirm),
+        onConfirm = { onConfirm(text) },
+        confirmEnabled = validator(text),
     )
 }
 
@@ -205,32 +194,24 @@ internal fun ListInputDialog(
     onConfirm: (List<String>?) -> Unit,
 ) {
     var text by remember { mutableStateOf(initial.orEmpty().joinToString("\n")) }
-    AlertDialog(
+    NetClashDialog(
+        title = title,
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
+        onDismiss = onDismiss,
+        content = {
+            NetClashTextField(
                 value = text,
                 onValueChange = { text = it },
                 modifier = Modifier.fillMaxWidth(),
+                singleLine = false,
                 minLines = 3,
                 maxLines = 6,
             )
         },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val items = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
-                    onConfirm(items.takeIf { it.isNotEmpty() })
-                },
-            ) {
-                Text(stringResource(R.string.action_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
+        confirmText = stringResource(R.string.action_confirm),
+        onConfirm = {
+            val items = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            onConfirm(items.takeIf { it.isNotEmpty() })
         },
     )
 }

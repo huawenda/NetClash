@@ -2,11 +2,11 @@
 
 > 更新时间：2026-12-19  
 > 分支：`feat/compose-ui`  
-> 当前 HEAD：`perf(ui): 优化分应用代理图标加载`（最近一批，本提交）
+> 当前 HEAD：`feat(ui): 统一弹窗与输入框样式`（最近一批，本提交）
 
 ## 1. Git 状态
 
-- 当前分支比 `origin/feat/compose-ui` 领先 11 个提交，工作区干净。
+- 当前分支比 `origin/feat/compose-ui` 领先 12 个提交，工作区干净。
 - 最近提交：
   - `bdd8b600 feat(ui): 按 Telegram 风格重做主题、组件与导航`
   - `b914b719 feat(ui): 完成首页、代理、配置与设置主页迁移`
@@ -18,7 +18,9 @@
   - `feat(ui): 迁移异常页`
   - `feat(ui): 统一兼容入口到 Compose 主界面`
   - `perf(ui): 优化分应用代理图标加载`（最近一批）
-- 已提交：日志列表页、分应用代理页、日志详情页、文件管理页、帮助页、外部资源页、配置属性页、新建配置页、应用设置页、异常页、兼容入口收口、分应用代理图标加载优化。
+  - `perf(ui): 优化分应用代理图标加载`
+  - `feat(ui): 统一弹窗与输入框样式`（最近一批）
+- 已提交：日志列表页、分应用代理页、日志详情页、文件管理页、帮助页、外部资源页、配置属性页、新建配置页、应用设置页、异常页、兼容入口收口、分应用代理图标加载优化、弹窗与输入框样式统一。
 
 ## 2. 已提交完成内容
 
@@ -246,6 +248,17 @@
   - 进入分应用代理后列表快速出现（约 1 秒内可见列表与首屏图标）
   - 首屏图标与滚动后的新行图标均正常加载，无空白残留
 
+### 3.12 弹窗与输入框样式统一（已提交）
+
+- 新增共享组件：
+  - `NetClashDialog`：白色卡片、24dp 圆角、无阴影 Elevation、标题 `titleLarge`、正文 `bodyMedium`、主按钮用 `accentText`（危险操作用 `error`）、取消按钮用 `textSecondary`
+  - `NetClashTextField`：12dp 圆角、白色底、聚焦主色描边、未聚焦淡灰描边、错误红色、统一光标/标签/占位/辅助文案配色
+- 已替换全部 Compose 页面里的 `AlertDialog` / `OutlinedTextField` / `BusyDialog` 样式；`ProfilesScreen.BusyDialog` 也改为白色卡片 + 主色进度圈。
+- 设备验证：
+  - 配置“编辑”弹窗：白色卡片 + 三个圆角输入框，取消灰、确定蓝，显示正常
+  - 设置“主题”弹窗：白色卡片 + 单选列表，显示正常
+  - 配置“删除”确认弹窗：白色卡片、危险操作红色“删除”文字，显示正常（已取消，未实际删除）
+
 ## 4. 设备与验证状态
 
 - 已连接 ADB 设备：`V2408A`（序列号 `10AF1N17CX0048U`），Android 17，分辨率 `1440×3168`，`560 dpi`（`1dp ≈ 3.5px`）。
@@ -287,7 +300,6 @@ adb shell monkey -p com.netscope.clash -c android.intent.category.LAUNCHER 1
 
 ### 6.2 现有 Compose 页面待打磨
 
-- 配置页、设置页相关 `AlertDialog`、`OutlinedTextField` 仍是 Material 默认样式，可统一成 Telegram 风格。
 - 分应用代理的剪贴板导入导出和选择后服务重启逻辑尚未在设备上做实际修改测试。
 
 ### 6.3 最终验收与清理
@@ -300,9 +312,8 @@ adb shell monkey -p com.netscope.clash -c android.intent.category.LAUNCHER 1
 
 ## 7. 推荐下一步
 
-1. 做弹窗 / `OutlinedTextField` 风格统一精修。
-2. 做暗色模式、RTL、大字体/TalkBack、宽屏 Rail 专项验收。
-3. 清理旧 View 页面与 `design` 旧资源。
+1. 做暗色模式、RTL、大字体/TalkBack、宽屏 Rail 专项验收并修复发现的问题。
+2. 清理旧 View 页面与 `design` 旧资源。
 
 ## 8. 协作约定
 

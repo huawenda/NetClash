@@ -57,6 +57,7 @@ import com.github.kr328.clash.core.model.LogMessage
 import com.github.kr328.clash.design.model.LogFile
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
+import com.github.kr328.clash.ui.components.NetClashDialog
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
@@ -247,35 +248,20 @@ fun LogcatScreen(
     }
 
     if (showDeleteConfirm && file != null) {
-        AlertDialog(
+        NetClashDialog(
+            title = stringResource(R.string.logcat_delete_confirm_title),
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text(stringResource(R.string.logcat_delete_confirm_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.logcat_delete_confirm_message,
-                        file.fileName,
-                    ),
-                )
+            message = stringResource(
+                R.string.logcat_delete_confirm_message,
+                file.fileName,
+            ),
+            confirmText = stringResource(R.string.logcat_action_delete),
+            destructive = true,
+            onConfirm = {
+                showDeleteConfirm = false
+                onDelete()
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteConfirm = false
-                        onDelete()
-                    },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = palette.error,
-                    ),
-                ) {
-                    Text(stringResource(R.string.logcat_action_delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+            onDismiss = { showDeleteConfirm = false },
         )
     }
 }

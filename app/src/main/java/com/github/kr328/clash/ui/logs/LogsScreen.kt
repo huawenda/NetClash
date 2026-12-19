@@ -50,6 +50,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.kr328.clash.R
 import com.github.kr328.clash.design.model.LogFile
 import com.github.kr328.clash.ui.components.HubRow
+import com.github.kr328.clash.ui.components.NetClashDialog
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.SectionHeader
 import com.github.kr328.clash.ui.components.SettingDivider
@@ -96,28 +97,17 @@ fun LogsRoute(
     )
 
     if (showDeleteAll) {
-        AlertDialog(
+        NetClashDialog(
+            title = stringResource(R.string.logs_delete_confirm_title),
             onDismissRequest = { showDeleteAll = false },
-            title = { Text(stringResource(R.string.logs_delete_confirm_title)) },
-            text = { Text(stringResource(R.string.logs_delete_confirm_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteAll = false
-                        viewModel.deleteAll()
-                    },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = palette.error,
-                    ),
-                ) {
-                    Text(stringResource(R.string.logs_action_delete))
-                }
+            message = stringResource(R.string.logs_delete_confirm_message),
+            confirmText = stringResource(R.string.logs_action_delete),
+            destructive = true,
+            onConfirm = {
+                showDeleteAll = false
+                viewModel.deleteAll()
             },
-            dismissButton = {
-                TextButton(onClick = { showDeleteAll = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+            onDismiss = { showDeleteAll = false },
         )
     }
 }

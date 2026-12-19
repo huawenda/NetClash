@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,6 +72,8 @@ import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
+import com.github.kr328.clash.ui.components.NetClashDialog
+import com.github.kr328.clash.ui.components.NetClashTextField
 import com.github.kr328.clash.ui.components.NetClashDropdownMenu
 import com.github.kr328.clash.ui.components.NetClashDropdownMenuItem
 import com.github.kr328.clash.ui.components.SectionHeader
@@ -646,26 +649,36 @@ private fun AddProfileDialog(
     onFile: () -> Unit,
     onMore: () -> Unit,
 ) {
-    AlertDialog(
+    val palette = NetClashPalette.current
+    val buttonColors = ButtonDefaults.textButtonColors(contentColor = palette.accentText)
+
+    NetClashDialog(
+        title = stringResource(R.string.profiles_add),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.profiles_add)) },
-        text = {
+        onDismiss = onDismiss,
+        content = {
             Column {
-                TextButton(onClick = onUrl, modifier = Modifier.fillMaxWidth()) {
+                TextButton(
+                    onClick = onUrl,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = buttonColors,
+                ) {
                     Text(stringResource(R.string.profiles_add_url))
                 }
-                TextButton(onClick = onFile, modifier = Modifier.fillMaxWidth()) {
+                TextButton(
+                    onClick = onFile,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = buttonColors,
+                ) {
                     Text(stringResource(R.string.profiles_add_file))
                 }
-                TextButton(onClick = onMore, modifier = Modifier.fillMaxWidth()) {
+                TextButton(
+                    onClick = onMore,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = buttonColors,
+                ) {
                     Text(stringResource(R.string.profiles_add_more))
                 }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
             }
         },
     )
@@ -682,41 +695,32 @@ private fun UrlProfileDialog(
     val urlValid = url.isBlank() || isHttpUrl(url)
     val canConfirm = url.isNotBlank() && urlValid
 
-    AlertDialog(
+    NetClashDialog(
+        title = stringResource(R.string.profiles_dialog_url_title),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.profiles_dialog_url_title)) },
-        text = {
+        onDismiss = onDismiss,
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(NetClashSpacing.md)) {
-                OutlinedTextField(
+                NetClashTextField(
                     value = url,
                     onValueChange = { url = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.profiles_field_url)) },
+                    label = stringResource(R.string.profiles_field_url),
                     singleLine = true,
                     isError = !urlValid,
                 )
-                OutlinedTextField(
+                NetClashTextField(
                     value = name,
                     onValueChange = { name = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.profiles_field_name)) },
+                    label = stringResource(R.string.profiles_field_name),
                     singleLine = true,
                 )
             }
         },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(name.trim().ifBlank { defaultName }, url.trim()) },
-                enabled = canConfirm,
-            ) {
-                Text(stringResource(R.string.action_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
+        confirmText = stringResource(R.string.action_confirm),
+        onConfirm = { onConfirm(name.trim().ifBlank { defaultName }, url.trim()) },
+        confirmEnabled = canConfirm,
     )
 }
 
@@ -742,58 +746,49 @@ private fun EditProfileDialog(
     val intervalValid = intervalText.isBlank() || (intervalValue != null && intervalValue >= 15L)
     val canConfirm = nameValid && sourceValid && intervalValid
 
-    AlertDialog(
+    NetClashDialog(
+        title = stringResource(R.string.profiles_edit_title),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.profiles_edit_title)) },
-        text = {
+        onDismiss = onDismiss,
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(NetClashSpacing.md)) {
-                OutlinedTextField(
+                NetClashTextField(
                     value = name,
                     onValueChange = { name = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.profiles_field_name)) },
+                    label = stringResource(R.string.profiles_field_name),
                     singleLine = true,
                     isError = !nameValid,
                 )
                 if (profile.type == Profile.Type.Url) {
-                    OutlinedTextField(
+                    NetClashTextField(
                         value = source,
                         onValueChange = { source = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.profiles_field_url)) },
+                        label = stringResource(R.string.profiles_field_url),
                         singleLine = true,
                         isError = !sourceValid,
                     )
                 }
-                OutlinedTextField(
+                NetClashTextField(
                     value = intervalText,
                     onValueChange = { intervalText = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.profiles_field_interval)) },
+                    label = stringResource(R.string.profiles_field_interval),
                     singleLine = true,
                     isError = !intervalValid,
                 )
             }
         },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onConfirm(
-                        name.trim(),
-                        source.trim(),
-                        intervalValue ?: 0L,
-                    )
-                },
-                enabled = canConfirm,
-            ) {
-                Text(stringResource(R.string.action_confirm))
-            }
+        confirmText = stringResource(R.string.action_confirm),
+        onConfirm = {
+            onConfirm(
+                name.trim(),
+                source.trim(),
+                intervalValue ?: 0L,
+            )
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
+        confirmEnabled = canConfirm,
     )
 }
 
@@ -803,25 +798,20 @@ private fun DeleteProfileDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    AlertDialog(
+    NetClashDialog(
+        title = stringResource(R.string.profiles_delete_title),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.profiles_delete_title)) },
-        text = { Text(stringResource(R.string.profiles_delete_message, profile.name)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.profiles_action_delete))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        },
+        message = stringResource(R.string.profiles_delete_message, profile.name),
+        confirmText = stringResource(R.string.profiles_action_delete),
+        destructive = true,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
     )
 }
 
 @Composable
 private fun BusyDialog(text: String) {
+    val palette = NetClashPalette.current
     Dialog(
         onDismissRequest = {},
         properties = DialogProperties(
@@ -830,19 +820,25 @@ private fun BusyDialog(text: String) {
         ),
     ) {
         Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            shape = NetClashShapeTokens.dialog,
+            color = palette.surfaceCard,
+            contentColor = palette.textPrimary,
+            tonalElevation = 0.dp,
         ) {
             Column(
                 modifier = Modifier.padding(NetClashSpacing.xl),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(NetClashSpacing.lg),
             ) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(
+                    modifier = Modifier.size(28.dp),
+                    color = palette.accent,
+                    strokeWidth = 2.5.dp,
+                )
                 Text(
                     text = text,
                     style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textPrimary,
                 )
             }
         }

@@ -1,5 +1,6 @@
 package com.github.kr328.clash
 
+import android.app.ActivityManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,6 +19,11 @@ import com.github.kr328.clash.ui.theme.NetClashTheme
 class ComposeMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        runCatching {
+            getSystemService(ActivityManager::class.java)?.appTasks?.forEach { task ->
+                task.setExcludeFromRecents(UiStore(this).hideFromRecents)
+            }
+        }
         enableEdgeToEdge()
         setContent {
             val context = LocalContext.current

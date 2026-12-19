@@ -2,11 +2,11 @@
 
 > 更新时间：2026-12-19  
 > 分支：`feat/compose-ui`  
-> 当前 HEAD：`feat(ui): 迁移配置属性页`（最近一批，本提交）
+> 当前 HEAD：`feat(ui): 迁移新建配置页与应用设置页`（最近一批，本提交）
 
 ## 1. Git 状态
 
-- 当前分支比 `origin/feat/compose-ui` 领先 7 个提交，工作区干净。
+- 当前分支比 `origin/feat/compose-ui` 领先 8 个提交，工作区干净。
 - 最近提交：
   - `bdd8b600 feat(ui): 按 Telegram 风格重做主题、组件与导航`
   - `b914b719 feat(ui): 完成首页、代理、配置与设置主页迁移`
@@ -14,7 +14,9 @@
   - `feat(ui): 迁移实时日志详情与文件管理页`
   - `feat(ui): 迁移帮助页与外部资源页`
   - `feat(ui): 迁移配置属性页`（最近一批）
-- 已提交：日志列表页、分应用代理页、日志详情页、文件管理页、帮助页、外部资源页、配置属性页。
+  - `feat(ui): 迁移配置属性页`
+  - `feat(ui): 迁移新建配置页与应用设置页`（最近一批）
+- 已提交：日志列表页、分应用代理页、日志详情页、文件管理页、帮助页、外部资源页、配置属性页、新建配置页、应用设置页。
 
 ## 2. 已提交完成内容
 
@@ -169,6 +171,39 @@
   - 未实际保存修改，避免改动用户真实配置
 - `:app:compileAlphaDebugKotlin` 通过，已安装设备并完成真机验收后提交。
 
+### 3.7 新建配置页（已提交）
+
+- `NewProfileActivity` 已改写为 Compose Activity，新增 `ui/newprofile/NewProfileScreen.kt`、`NewProfileViewModel.kt`。
+- 配置页“添加配置”弹窗新增“更多导入方式”入口，进入新建配置页。
+- 页面内容：
+  - “内置方式”卡片：文件、URL、二维码（`HubRow` + 彩色图标）
+  - “从其他应用导入”卡片：查询 `ACTION_PROVIDE_URL` 外部 Provider，展示应用图标/名称/描述，点击拉起对应 Activity，长按打开应用详情
+  - 文件/URL：直接 `create(...)` → 进入 `PropertiesActivity`；Properties 返回 `RESULT_OK` 时结束新建页
+  - 二维码：`ScanQRCode()` 扫码，成功则用 URL 创建配置并进入 Properties；权限/异常/空内容显示 Snackbar
+  - 外部分享：`ACTION_PROVIDE_URL` 返回数据后取 URI 与可选 `EXTRA_NAME` 创建 External 配置
+  - 创建中显示进度遮罩
+- 设备验证：
+  - 配置 + → 更多导入方式 → 新建配置页显示“内置方式”卡片（文件 / URL / 二维码）
+  - 点击“文件”创建待定配置并进入配置属性页（名称“新配置”、File 类型 URL/自动更新不可编辑）
+  - 从 Properties 返回后新建页仍在；返回配置页后 pending 配置已被清理，列表仍为原有 2 个配置
+  - 本机没有声明 `ACTION_PROVIDE_URL` 的应用，因此“从其他应用导入”分组未显示；未测试扫码
+
+### 3.8 应用设置页（已提交）
+
+- `AppSettingsActivity` 已改写为 Compose Activity，新增 `ui/appsettings/AppSettingsScreen.kt`。
+- 设置页“高级”卡片末尾新增“应用设置”入口（紫色齿轮图标）。
+- 页面内容：
+  - 行为：自动重启（`RestartReceiver` 组件启用状态）
+  - 界面：隐藏应用图标（`UiStore.hideAppIcon` + `MainActivityAlias` 组件状态）、从最近任务隐藏（`UiStore.hideFromRecents` + 应用到当前所有 AppTask）
+  - 服务：显示流量（`ServiceStore.dynamicNotification`，Clash 运行中禁用并显示“断开连接后可修改”）
+  - 暗黑模式未重复放入本页，统一由设置主页“主题”入口管理
+- `ComposeMainActivity.onCreate` 补上启动时按 `hideFromRecents` 设置任务属性（原 `BaseActivity` 的逻辑，Compose 主界面此前缺失）。
+- 设备验证：
+  - 设置 → 高级 → 应用设置可正常进入
+  - 行为/界面/服务三个分组显示正常
+  - 自动重启开关可切换并写回组件状态（测试后已恢复关闭）
+  - 隐藏应用图标与从最近任务隐藏未实际切换，避免影响用户设备；未在 Clash 运行状态下验证“显示流量”禁用态
+
 ## 4. 设备与验证状态
 
 - 已连接 ADB 设备：`V2408A`（序列号 `10AF1N17CX0048U`），Android 17，分辨率 `1440×3168`，`560 dpi`（`1dp ≈ 3.5px`）。
@@ -205,8 +240,6 @@ adb shell monkey -p com.netscope.clash -c android.intent.category.LAUNCHER 1
 
 ### 6.1 旧 View/XML 页面迁移
 
-- `NewProfileActivity`：新建配置（含文件/URL/二维码/外部 Provider 导入）
-- `AppSettingsActivity`：应用设置
 - `ApkBrokenActivity`、`AppCrashedActivity`：异常页面
 - `ExternalControlActivity`、旧 `MainActivity`：外部控制兼容入口，可最后评估是否保留
 
@@ -226,9 +259,8 @@ adb shell monkey -p com.netscope.clash -c android.intent.category.LAUNCHER 1
 
 ## 7. 推荐下一步
 
-1. 迁移 `NewProfileActivity`，并评估在新配置页接入二维码/外部 Provider 导入。
-2. 再迁移 `AppSettingsActivity`、异常页面等独立旧页面。
-3. 最后做弹窗风格统一、响应式/无障碍专项和旧资源清理。
+1. 迁移 `ApkBrokenActivity`、`AppCrashedActivity` 异常页面。
+2. 最后评估兼容入口并做弹窗风格统一、响应式/无障碍专项和旧资源清理。
 
 ## 8. 协作约定
 

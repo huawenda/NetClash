@@ -30,6 +30,7 @@
     <string name="profiles_add">添加配置</string>
     <string name="profiles_add_url">从 URL 导入</string>
     <string name="profiles_add_file">从文件导入</string>
+    <string name="profiles_add_more">更多导入方式</string>
     <string name="profiles_empty">暂无配置</string>
     <string name="profiles_empty_hint">从 URL 或文件导入配置</string>
     <string name="profiles_section_profiles">配置</string>
@@ -59,6 +60,37 @@
     <string name="profiles_operation_failed">操作失败</string>
     <string name="profiles_updated">更新成功</string>
     <string name="profiles_update_failed">更新失败：%1$s</string>
+
+    <string name="new_profile_title">新建配置</string>
+    <string name="new_profile_section_builtin">内置方式</string>
+    <string name="new_profile_section_apps">从其他应用导入</string>
+    <string name="new_profile_file">文件</string>
+    <string name="new_profile_file_summary">从文件导入</string>
+    <string name="new_profile_url">URL</string>
+    <string name="new_profile_url_summary">从 URL 导入</string>
+    <string name="new_profile_qr">二维码</string>
+    <string name="new_profile_qr_summary">从二维码导入</string>
+    <string name="new_profile_default_name">新配置</string>
+    <string name="new_profile_creating">正在创建配置…</string>
+    <string name="new_profile_operation_failed">创建配置失败</string>
+    <string name="new_profile_qr_no_permission">相机权限受限，请前往设置开启。</string>
+    <string name="new_profile_qr_exception">发生系统未知异常，操作失败。</string>
+    <string name="new_profile_qr_empty">二维码内容为空</string>
+    <string name="new_profile_app_details">应用详情</string>
+
+    <string name="app_settings_title">应用设置</string>
+    <string name="app_settings_section_behavior">行为</string>
+    <string name="app_settings_section_interface">界面</string>
+    <string name="app_settings_section_service">服务</string>
+    <string name="app_settings_auto_restart">自动重启</string>
+    <string name="app_settings_auto_restart_summary">允许 Clash 自动重启</string>
+    <string name="app_settings_hide_app_icon">隐藏应用图标</string>
+    <string name="app_settings_hide_app_icon_summary">可以在拨号盘输入 *#*#252746382#*#* 打开应用</string>
+    <string name="app_settings_hide_from_recents">从最近任务隐藏</string>
+    <string name="app_settings_hide_from_recents_summary">在最近任务中隐藏应用</string>
+    <string name="app_settings_show_traffic">显示流量</string>
+    <string name="app_settings_show_traffic_summary">在通知中自动刷新流量</string>
+    <string name="app_settings_show_traffic_running">断开连接后可修改</string>
 
     <string name="properties_title">配置属性</string>
     <string name="properties_tips"><![CDATA[仅接受 <strong>Clash 配置文件</strong>(包含<strong>代理</strong>/<strong>规则</strong>)]]></string>
@@ -125,6 +157,8 @@
     <string name="settings_access_control_subtitle">管理走代理的应用</string>
     <string name="settings_logs">日志</string>
     <string name="settings_logs_subtitle">查看内核与运行日志</string>
+    <string name="settings_app_settings">应用设置</string>
+    <string name="settings_app_settings_subtitle">自动重启、隐藏图标与通知</string>
     <string name="logs_section_actions">日志操作</string>
     <string name="logs_section_history">历史日志</string>
     <string name="logs_start_realtime">开始实时日志</string>

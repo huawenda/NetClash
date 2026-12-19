@@ -1,6 +1,7 @@
 package com.github.kr328.clash.ui.profiles
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -62,6 +63,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.kr328.clash.R
 import com.github.kr328.clash.PropertiesActivity
+import com.github.kr328.clash.NewProfileActivity
 import com.github.kr328.clash.common.util.intent
 import com.github.kr328.clash.common.util.setUUID
 import com.github.kr328.clash.service.model.Profile
@@ -137,6 +139,10 @@ fun ProfilesRoute(
             onFile = {
                 showAddMenu = false
                 filePicker.launch(arrayOf("*/*"))
+            },
+            onMore = {
+                showAddMenu = false
+                context.startActivity(Intent(context, NewProfileActivity::class.java))
             },
         )
     }
@@ -638,6 +644,7 @@ private fun AddProfileDialog(
     onDismiss: () -> Unit,
     onUrl: () -> Unit,
     onFile: () -> Unit,
+    onMore: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -649,6 +656,9 @@ private fun AddProfileDialog(
                 }
                 TextButton(onClick = onFile, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.profiles_add_file))
+                }
+                TextButton(onClick = onMore, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.profiles_add_more))
                 }
             }
         },

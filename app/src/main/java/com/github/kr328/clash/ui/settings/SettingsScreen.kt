@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.kr328.clash.AccessControlActivity
+import com.github.kr328.clash.AppSettingsActivity
 import com.github.kr328.clash.HelpActivity
 import com.github.kr328.clash.LogsActivity
 import com.github.kr328.clash.ProvidersActivity
@@ -117,6 +118,9 @@ fun SettingsRoute(
         onOpenProviders = {
             context.startActivity(Intent(context, ProvidersActivity::class.java))
         },
+        onOpenAppSettings = {
+            context.startActivity(Intent(context, AppSettingsActivity::class.java))
+        },
         modifier = modifier,
     )
 
@@ -147,6 +151,7 @@ fun SettingsScreen(
     onOpenLogs: () -> Unit,
     onOpenHelp: () -> Unit,
     onOpenProviders: () -> Unit,
+    onOpenAppSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -252,6 +257,13 @@ fun SettingsScreen(
                             iconRes = R.drawable.ic_file,
                             iconColor = Color(0xFFEC7D27),
                             onClick = onOpenLogs,
+                        )
+                        HubRow(
+                            title = stringResource(R.string.settings_app_settings),
+                            subtitle = stringResource(R.string.settings_app_settings_subtitle),
+                            iconRes = R.drawable.ic_settings_filled,
+                            iconColor = Color(0xFFAD5FE7),
+                            onClick = onOpenAppSettings,
                         )
                     }
                 }

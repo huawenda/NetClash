@@ -1,78 +1,34 @@
 package com.github.kr328.clash
 
-import android.content.ComponentName
-import android.content.pm.PackageManager
-import com.github.kr328.clash.common.util.componentName
-import com.github.kr328.clash.design.AppSettingsDesign
-import com.github.kr328.clash.design.model.Behavior
-import com.github.kr328.clash.design.store.UiStore.Companion.mainActivityAlias
-import com.github.kr328.clash.service.store.ServiceStore
-import com.github.kr328.clash.util.ApplicationObserver
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.selects.select
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import com.github.kr328.clash.design.model.DarkMode
+import com.github.kr328.clash.design.store.UiStore
+import com.github.kr328.clash.ui.appsettings.AppSettingsRoute
+import com.github.kr328.clash.ui.theme.NetClashTheme
 
-class AppSettingsActivity : BaseActivity<AppSettingsDesign>(), Behavior {
-    override suspend fun main() {
-        val design = AppSettingsDesign(
-            this,
-            uiStore,
-            ServiceStore(this),
-            this,
-            clashRunning,
-            ::onHideIconChange,
-        )
-
-        setContentDesign(design)
-
-        while (isActive) {
-            select<Unit> {
-                events.onReceive {
-                    when (it) {
-                        Event.ClashStart, Event.ClashStop, Event.ServiceRecreated ->
-                            recreate()
-                        else -> Unit
-                    }
-                }
-                design.requests.onReceive {
-                    ApplicationObserver.createdActivities.forEach {
-                        it.recreate()
-                    }
-                }
+class AppSettingsActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val context = LocalContext.current
+            val darkMode = remember { UiStore(context).darkMode }
+            val darkTheme = when (darkMode) {
+                DarkMode.Auto -> isSystemInDarkTheme()
+                DarkMode.ForceLight -> false
+                DarkMode.ForceDark -> true
+            }
+            NetClashTheme(darkTheme = darkTheme) {
+                AppSettingsRoute(
+                    onBack = { finish() },
+                )
             }
         }
-    }
-
-    override var autoRestart: Boolean
-        get() {
-            val status = packageManager.getComponentEnabledSetting(
-                RestartReceiver::class.componentName
-            )
-
-            return status == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        }
-        set(value) {
-            val status = if (value)
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            else
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-
-            packageManager.setComponentEnabledSetting(
-                RestartReceiver::class.componentName,
-                status,
-                PackageManager.DONT_KILL_APP,
-            )
-        }
-
-    private fun onHideIconChange(hide: Boolean) {
-        val newState = if (hide) {
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-        } else {
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        }
-        packageManager.setComponentEnabledSetting(
-            mainActivityAlias,
-            newState,
-            PackageManager.DONT_KILL_APP
-        )
     }
 }

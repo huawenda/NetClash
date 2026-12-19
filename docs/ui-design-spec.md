@@ -3,6 +3,8 @@
 > 版本：v1.0  
 > 日期：2026-12-19  
 > 定位：Telegram-inspired 的 NetClash Compose UI 规范，不是 Telegram 的像素级复刻。
+>
+> 当前实施进度与上下文交接：见 [`ui-migration-progress.md`](./ui-migration-progress.md)。
 
 ## 1. 文档目标
 

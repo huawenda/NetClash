@@ -39,6 +39,7 @@ internal fun HubRow(
     iconColor: Color,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    titleColor: Color? = null,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
     checked: Boolean? = null,
@@ -104,7 +105,7 @@ internal fun HubRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = palette.textPrimary,
+                color = titleColor ?: palette.textPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

@@ -2,11 +2,11 @@
 
 > 更新时间：2026-12-19  
 > 分支：`feat/compose-ui`  
-> 当前 HEAD：`feat(ui): 迁移异常页`（最近一批，本提交）
+> 当前 HEAD：`feat(ui): 统一兼容入口到 Compose 主界面`（最近一批，本提交）
 
 ## 1. Git 状态
 
-- 当前分支比 `origin/feat/compose-ui` 领先 9 个提交，工作区干净。
+- 当前分支比 `origin/feat/compose-ui` 领先 10 个提交，工作区干净。
 - 最近提交：
   - `bdd8b600 feat(ui): 按 Telegram 风格重做主题、组件与导航`
   - `b914b719 feat(ui): 完成首页、代理、配置与设置主页迁移`
@@ -18,7 +18,9 @@
   - `feat(ui): 迁移新建配置页与应用设置页`（最近一批）
   - `feat(ui): 迁移新建配置页与应用设置页`
   - `feat(ui): 迁移异常页`（最近一批）
-- 已提交：日志列表页、分应用代理页、日志详情页、文件管理页、帮助页、外部资源页、配置属性页、新建配置页、应用设置页、异常页。
+  - `feat(ui): 迁移异常页`
+  - `feat(ui): 统一兼容入口到 Compose 主界面`（最近一批）
+- 已提交：日志列表页、分应用代理页、日志详情页、文件管理页、帮助页、外部资源页、配置属性页、新建配置页、应用设置页、异常页、兼容入口收口。
 
 ## 2. 已提交完成内容
 
@@ -221,6 +223,20 @@
   - 应用崩溃页可读取并显示 crash log（本机无崩溃记录，显示为版本信息日志）
   - 临时 `android:exported` 改动已还原为 `false`，最终包已重装
 
+### 3.10 兼容入口收口（已提交）
+
+- 评估结论：
+  - `ExternalControlActivity` 本身是无界面跳板（`clash://install-config` 安装配置、启停/切换 Clash、动态快捷方式），无需 Compose 迁移，保留现状。
+  - 旧 `MainActivity` 仍被 `Components.MAIN_ACTIVITY`（通知栏点击、VPN 设置）、`QS_TILE_PREFERENCES`、`APPLICATION_PREFERENCES`、拨号暗码等入口使用，此前会打开旧 View UI。
+- 改动内容：
+  - `MainActivity` 改为 `ComponentActivity` 兼容跳板：`onCreate` / `onNewIntent` 统一跳转到 `ComposeMainActivity` 并结束自身（无窗口动画）。
+  - `ComposeMainActivity` 迁入原 `MainActivity` 的动态快捷方式创建（切换/启动/停止 Clash）与 `POST_NOTIFICATIONS` 权限请求。
+  - `DialerReceiver` 暗码入口改为直接打开 `ComposeMainActivity`（应用图标隐藏时也可从拨号盘打开 Compose UI）。
+- 设备验证：
+  - `am start` 旧 `MainActivity` 入口后，前台为 `MainActivityAlias`（Compose 首页），旧 View 首页不再出现
+  - 检查动态快捷方式已注册（`toggle_clash` / `start_clash` / `stop_clash`，指向 `ExternalControlActivity`）
+  - 拨号暗码广播无法从 adb shell 发送（系统权限限制），逻辑改动简单，未做真机触发验证
+
 ## 4. 设备与验证状态
 
 - 已连接 ADB 设备：`V2408A`（序列号 `10AF1N17CX0048U`），Android 17，分辨率 `1440×3168`，`560 dpi`（`1dp ≈ 3.5px`）。
@@ -257,7 +273,8 @@ adb shell monkey -p com.netscope.clash -c android.intent.category.LAUNCHER 1
 
 ### 6.1 旧 View/XML 页面迁移
 
-- `ExternalControlActivity`、旧 `MainActivity`：外部控制兼容入口，可最后评估是否保留
+- 旧 View 页面（`SettingsActivity`、`ProfilesActivity`、`ProxyActivity`、`NetworkSettingsActivity`、`OverrideSettingsActivity`、`MetaFeatureSettingsActivity`）已无入口可达，待清理阶段连同 `design` 旧页面/布局一并移除
+- `ExternalControlActivity` 保留（无 UI 跳板）；旧 `MainActivity` 保留为跳转到 Compose 主界面的兼容入口
 
 ### 6.2 现有 Compose 页面待打磨
 
@@ -275,8 +292,9 @@ adb shell monkey -p com.netscope.clash -c android.intent.category.LAUNCHER 1
 
 ## 7. 推荐下一步
 
-1. 评估 `ExternalControlActivity` 与旧 `MainActivity` 兼容入口是否保留/迁移，以及是否清理 `design` 旧页面与布局。
-2. 做弹窗风格统一、响应式/无障碍专项和旧资源清理。
+1. 做弹窗 / `OutlinedTextField` 风格统一，以及分应用代理加载优化等精修项。
+2. 做暗色模式、RTL、大字体/TalkBack、宽屏 Rail 专项验收。
+3. 清理旧 View 页面与 `design` 旧资源。
 
 ## 8. 协作约定
 

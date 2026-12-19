@@ -146,6 +146,39 @@
     <string name="files_renamed">已重命名</string>
     <string name="files_deleted">已删除</string>
     <string name="files_operation_failed">操作失败</string>
+
+    <string name="settings_help">帮助与文档</string>
+    <string name="settings_help_subtitle">查看 Wiki、文档与源代码</string>
+    <string name="help_title">帮助</string>
+    <string name="help_section_docs">文档</string>
+    <string name="help_section_sources">源代码</string>
+    <string name="help_clash_wiki">Clash Wiki</string>
+    <string name="help_clash_meta_wiki">Clash Meta Wiki</string>
+    <string name="help_clash_meta_core">Clash Meta 核心</string>
+    <string name="help_clash_meta_for_android">Clash Meta for Android</string>
+    <string name="help_url_clash_wiki" translatable="false">https://github.com/Dreamacro/clash/wiki</string>
+    <string name="help_url_clash_meta_wiki" translatable="false">https://wiki.metacubex.one</string>
+    <string name="help_url_clash_meta_core" translatable="false">https://github.com/MetaCubeX/Clash.Meta</string>
+    <string name="help_url_clash_meta_for_android" translatable="false">https://github.com/MetaCubeX/ClashMetaForAndroid</string>
+    <string name="help_open_failed">无法打开链接</string>
+    <string name="help_tips"><![CDATA[Clash Meta for Android 是一个<strong>免费软件</strong>并且我们<strong>不</strong>为其提供任何服务, <strong>请务必不要反馈非应用自身引起的问题</strong>]]></string>
+
+    <string name="settings_providers">外部资源</string>
+    <string name="settings_providers_subtitle">管理并更新 Provider</string>
+    <string name="providers_title">外部资源</string>
+    <string name="providers_empty">暂无外部资源</string>
+    <string name="providers_empty_hint">当前配置没有加载 Provider</string>
+    <string name="providers_update_all">更新全部</string>
+    <string name="providers_update_action">更新</string>
+    <string name="providers_update_failed">更新 %1$s：%2$s</string>
+    <string name="providers_operation_failed">操作失败</string>
+    <string name="providers_type_proxy">代理</string>
+    <string name="providers_type_rule">规则</string>
+    <string name="providers_vehicle_http">HTTP</string>
+    <string name="providers_vehicle_file">文件</string>
+    <string name="providers_vehicle_inline">内联</string>
+    <string name="providers_vehicle_compatible">兼容</string>
+    <string name="providers_type_format">%1$s(%2$s)</string>
     <string name="settings_section_about">关于</string>
     <string name="settings_app_version">应用版本</string>
     <string name="settings_core_version">内核版本</string>

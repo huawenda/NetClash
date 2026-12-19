@@ -2,17 +2,18 @@
 
 > 更新时间：2026-12-19  
 > 分支：`feat/compose-ui`  
-> 当前 HEAD：`feat(ui): 迁移实时日志详情与文件管理页`（最近一批）
+> 当前 HEAD：`feat(ui): 迁移帮助页与外部资源页`（最近一批，本提交）
 
 ## 1. Git 状态
 
-- 当前分支比 `origin/feat/compose-ui` 领先 5 个提交，工作区干净。
+- 当前分支比 `origin/feat/compose-ui` 领先 6 个提交，工作区干净。
 - 最近提交：
   - `bdd8b600 feat(ui): 按 Telegram 风格重做主题、组件与导航`
   - `b914b719 feat(ui): 完成首页、代理、配置与设置主页迁移`
   - `1c9e1397 feat(ui): 迁移日志页与分应用代理页并补充交接文档`
-  - `feat(ui): 迁移实时日志详情与文件管理页`（最近一批）
-- 已提交：日志列表页、分应用代理页、日志详情页、文件管理页。
+  - `feat(ui): 迁移实时日志详情与文件管理页`
+  - `feat(ui): 迁移帮助页与外部资源页`（最近一批）
+- 已提交：日志列表页、分应用代理页、日志详情页、文件管理页、帮助页、外部资源页。
 
 ## 2. 已提交完成内容
 
@@ -126,6 +127,22 @@
 - 分应用代理页 `AccessControlActivity`：应用列表、搜索、全选/清除/反选、系统应用、排序、反转、剪贴板导入导出、离开保存与重启服务逻辑。
 - `HubRow` 增加可选 `titleColor`；新增 `ic_close`、`ic_delete`、`ic_search`。
 
+### 3.5 帮助页与外部资源页（已提交）
+
+- `HelpActivity` 已改写为 Compose Activity，新增 `ui/help/HelpScreen.kt`。
+- 内容：帮助提示卡片（解析 `<strong>` 加粗）、文档链接分组（Clash Wiki、Clash Meta Wiki）、源代码分组（Clash Meta 核心、Clash Meta for Android）。
+- 点击链接通过 `ACTION_VIEW` 打开；失败时显示 Snackbar。
+- 设置页“关于”卡片新增“帮助与文档”HubRow 入口，方便从新 UI 直接进入。
+- `ProvidersActivity` 已改写为 Compose Activity，新增 `ui/providers/ProvidersScreen.kt`、`ProvidersViewModel.kt`。
+- 外部资源页内容：
+  - `queryProviders().sorted()` 列表卡片：名称、类型（代理/规则 + HTTP/文件/内联/兼容）、更新时间
+  - 单条更新按钮（更新中显示进度圈）、顶栏“更新全部”
+  - Inline 类型隐藏时间和更新按钮
+  - 空状态、失败 Snackbar、每分钟刷新“多久之前”
+- 设置页“高级”卡片新增“外部资源”HubRow 入口（位于“内核功能”与“分应用代理”之间）。
+- 新增 `ic_help`、`ic_swap_vert` 图标与相关文案。
+- `:app:compileAlphaDebugKotlin` 通过，已打包并安装到设备，真机验收通过后提交。
+
 ## 4. 设备与验证状态
 
 - 已连接 ADB 设备：`V2408A`（序列号 `10AF1N17CX0048U`），Android 17，分辨率 `1440×3168`，`560 dpi`（`1dp ≈ 3.5px`）。
@@ -162,8 +179,6 @@ adb shell monkey -p com.netscope.clash -c android.intent.category.LAUNCHER 1
 
 ### 6.1 旧 View/XML 页面迁移
 
-- `HelpActivity`：帮助
-- `ProvidersActivity`：Provider 管理
 - `PropertiesActivity` / `NewProfileActivity`：配置属性与新建配置
 - `AppSettingsActivity`：应用设置
 - `ApkBrokenActivity`、`AppCrashedActivity`：异常页面
@@ -185,8 +200,8 @@ adb shell monkey -p com.netscope.clash -c android.intent.category.LAUNCHER 1
 
 ## 7. 推荐下一步
 
-1. 迁移 `HelpActivity`。
-2. 再迁移 `ProvidersActivity` 等独立旧页面。
+1. 迁移 `PropertiesActivity` / `NewProfileActivity`（配置属性与新建配置），并接通新配置页的“浏览文件”入口。
+2. 再迁移 `AppSettingsActivity`、异常页面等独立旧页面。
 3. 最后做弹窗风格统一、响应式/无障碍专项和旧资源清理。
 
 ## 8. 协作约定

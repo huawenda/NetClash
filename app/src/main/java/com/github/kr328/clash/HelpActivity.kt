@@ -1,19 +1,34 @@
 package com.github.kr328.clash
 
-import android.content.Intent
-import com.github.kr328.clash.design.HelpDesign
-import kotlinx.coroutines.isActive
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import com.github.kr328.clash.design.model.DarkMode
+import com.github.kr328.clash.design.store.UiStore
+import com.github.kr328.clash.ui.help.HelpRoute
+import com.github.kr328.clash.ui.theme.NetClashTheme
 
-class HelpActivity : BaseActivity<HelpDesign>() {
-    override suspend fun main() {
-        val design = HelpDesign(this) {
-            startActivity(Intent(Intent.ACTION_VIEW).setData(it))
-        }
-
-        setContentDesign(design)
-
-        while (isActive) {
-            events.receive()
+class HelpActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val context = LocalContext.current
+            val darkMode = remember { UiStore(context).darkMode }
+            val darkTheme = when (darkMode) {
+                DarkMode.Auto -> isSystemInDarkTheme()
+                DarkMode.ForceLight -> false
+                DarkMode.ForceDark -> true
+            }
+            NetClashTheme(darkTheme = darkTheme) {
+                HelpRoute(
+                    onBack = { finish() },
+                )
+            }
         }
     }
 }

@@ -41,7 +41,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.kr328.clash.AccessControlActivity
+import com.github.kr328.clash.HelpActivity
 import com.github.kr328.clash.LogsActivity
+import com.github.kr328.clash.ProvidersActivity
 import com.github.kr328.clash.R
 import com.github.kr328.clash.design.model.DarkMode
 import com.github.kr328.clash.ui.LocalPageBottomContentPadding
@@ -109,6 +111,12 @@ fun SettingsRoute(
         onOpenLogs = {
             context.startActivity(Intent(context, LogsActivity::class.java))
         },
+        onOpenHelp = {
+            context.startActivity(Intent(context, HelpActivity::class.java))
+        },
+        onOpenProviders = {
+            context.startActivity(Intent(context, ProvidersActivity::class.java))
+        },
         modifier = modifier,
     )
 
@@ -137,6 +145,8 @@ fun SettingsScreen(
     onOpenMetaFeatures: () -> Unit,
     onOpenAccessControl: () -> Unit,
     onOpenLogs: () -> Unit,
+    onOpenHelp: () -> Unit,
+    onOpenProviders: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -223,6 +233,13 @@ fun SettingsScreen(
                             onClick = onOpenMetaFeatures,
                         )
                         HubRow(
+                            title = stringResource(R.string.settings_providers),
+                            subtitle = stringResource(R.string.settings_providers_subtitle),
+                            iconRes = R.drawable.ic_swap_vert,
+                            iconColor = Color(0xFF376AE9),
+                            onClick = onOpenProviders,
+                        )
+                        HubRow(
                             title = stringResource(R.string.settings_access_control),
                             subtitle = stringResource(R.string.settings_access_control_subtitle),
                             iconRes = R.drawable.ic_grid_view,
@@ -243,6 +260,13 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_section_about),
                         dividers = false,
                     ) {
+                        HubRow(
+                            title = stringResource(R.string.settings_help),
+                            subtitle = stringResource(R.string.settings_help_subtitle),
+                            iconRes = R.drawable.ic_help,
+                            iconColor = Color(0xFF229AF0),
+                            onClick = onOpenHelp,
+                        )
                         SettingRow(
                             label = stringResource(R.string.settings_app_version),
                             value = state.appVersion.ifEmpty { "-" },

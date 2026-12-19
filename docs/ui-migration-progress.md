@@ -2,11 +2,11 @@
 
 > 更新时间：2026-12-19  
 > 分支：`feat/compose-ui`  
-> 当前 HEAD：`feat(ui): 迁移新建配置页与应用设置页`（最近一批，本提交）
+> 当前 HEAD：`feat(ui): 迁移异常页`（最近一批，本提交）
 
 ## 1. Git 状态
 
-- 当前分支比 `origin/feat/compose-ui` 领先 8 个提交，工作区干净。
+- 当前分支比 `origin/feat/compose-ui` 领先 9 个提交，工作区干净。
 - 最近提交：
   - `bdd8b600 feat(ui): 按 Telegram 风格重做主题、组件与导航`
   - `b914b719 feat(ui): 完成首页、代理、配置与设置主页迁移`
@@ -16,7 +16,9 @@
   - `feat(ui): 迁移配置属性页`（最近一批）
   - `feat(ui): 迁移配置属性页`
   - `feat(ui): 迁移新建配置页与应用设置页`（最近一批）
-- 已提交：日志列表页、分应用代理页、日志详情页、文件管理页、帮助页、外部资源页、配置属性页、新建配置页、应用设置页。
+  - `feat(ui): 迁移新建配置页与应用设置页`
+  - `feat(ui): 迁移异常页`（最近一批）
+- 已提交：日志列表页、分应用代理页、日志详情页、文件管理页、帮助页、外部资源页、配置属性页、新建配置页、应用设置页、异常页。
 
 ## 2. 已提交完成内容
 
@@ -204,6 +206,21 @@
   - 自动重启开关可切换并写回组件状态（测试后已恢复关闭）
   - 隐藏应用图标与从最近任务隐藏未实际切换，避免影响用户设备；未在 Clash 运行状态下验证“显示流量”禁用态
 
+### 3.9 异常页（已提交）
+
+- `ApkBrokenActivity` 已改写为 Compose Activity：
+  - 提示卡片：“应用缺少必要的运行组件，这通常由于下载不完整的 apk 导致。”
+  - “重新安装”分组：Github Releases 链接（`ACTION_VIEW` 打开）
+- `AppCrashedActivity` 已改写为 Compose Activity：
+  - 后台读取 `SystemLogcat.dumpCrash()` 与版本信息（保留 `Log.i` 输出）
+  - 加载中显示进度；日志为空显示“暂无崩溃日志”
+  - 崩溃日志卡片：等宽小字，`SelectionContainer` 支持长按选择
+- 设备验证：
+  - 通过临时导出的调试方式分别启动两个页面
+  - 应用损坏页布局、提示文案与链接入口显示正常
+  - 应用崩溃页可读取并显示 crash log（本机无崩溃记录，显示为版本信息日志）
+  - 临时 `android:exported` 改动已还原为 `false`，最终包已重装
+
 ## 4. 设备与验证状态
 
 - 已连接 ADB 设备：`V2408A`（序列号 `10AF1N17CX0048U`），Android 17，分辨率 `1440×3168`，`560 dpi`（`1dp ≈ 3.5px`）。
@@ -240,7 +257,6 @@ adb shell monkey -p com.netscope.clash -c android.intent.category.LAUNCHER 1
 
 ### 6.1 旧 View/XML 页面迁移
 
-- `ApkBrokenActivity`、`AppCrashedActivity`：异常页面
 - `ExternalControlActivity`、旧 `MainActivity`：外部控制兼容入口，可最后评估是否保留
 
 ### 6.2 现有 Compose 页面待打磨
@@ -259,8 +275,8 @@ adb shell monkey -p com.netscope.clash -c android.intent.category.LAUNCHER 1
 
 ## 7. 推荐下一步
 
-1. 迁移 `ApkBrokenActivity`、`AppCrashedActivity` 异常页面。
-2. 最后评估兼容入口并做弹窗风格统一、响应式/无障碍专项和旧资源清理。
+1. 评估 `ExternalControlActivity` 与旧 `MainActivity` 兼容入口是否保留/迁移，以及是否清理 `design` 旧页面与布局。
+2. 做弹窗风格统一、响应式/无障碍专项和旧资源清理。
 
 ## 8. 协作约定
 

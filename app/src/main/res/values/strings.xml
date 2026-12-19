@@ -92,6 +92,15 @@
     <string name="app_settings_show_traffic_summary">在通知中自动刷新流量</string>
     <string name="app_settings_show_traffic_running">断开连接后可修改</string>
 
+    <string name="apk_broken_title">应用损坏</string>
+    <string name="apk_broken_tips">应用缺少必要的运行组件，这通常由于下载不完整的 apk 导致。</string>
+    <string name="apk_broken_section_reinstall">重新安装</string>
+    <string name="apk_broken_github_releases">Github Releases</string>
+    <string name="apk_broken_url_releases" translatable="false">https://github.com/MetaCubeX/ClashMetaForAndroid</string>
+    <string name="app_crashed_title">应用崩溃</string>
+    <string name="app_crashed_loading">正在读取崩溃日志…</string>
+    <string name="app_crashed_empty">暂无崩溃日志</string>
+
     <string name="properties_title">配置属性</string>
     <string name="properties_tips"><![CDATA[仅接受 <strong>Clash 配置文件</strong>(包含<strong>代理</strong>/<strong>规则</strong>)]]></string>
     <string name="properties_section_fields">基本属性</string>

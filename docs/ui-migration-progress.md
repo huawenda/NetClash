@@ -2,18 +2,19 @@
 
 > 更新时间：2026-12-19  
 > 分支：`feat/compose-ui`  
-> 当前 HEAD：`feat(ui): 迁移帮助页与外部资源页`（最近一批，本提交）
+> 当前 HEAD：`feat(ui): 迁移配置属性页`（最近一批，本提交）
 
 ## 1. Git 状态
 
-- 当前分支比 `origin/feat/compose-ui` 领先 6 个提交，工作区干净。
+- 当前分支比 `origin/feat/compose-ui` 领先 7 个提交，工作区干净。
 - 最近提交：
   - `bdd8b600 feat(ui): 按 Telegram 风格重做主题、组件与导航`
   - `b914b719 feat(ui): 完成首页、代理、配置与设置主页迁移`
   - `1c9e1397 feat(ui): 迁移日志页与分应用代理页并补充交接文档`
   - `feat(ui): 迁移实时日志详情与文件管理页`
-  - `feat(ui): 迁移帮助页与外部资源页`（最近一批）
-- 已提交：日志列表页、分应用代理页、日志详情页、文件管理页、帮助页、外部资源页。
+  - `feat(ui): 迁移帮助页与外部资源页`
+  - `feat(ui): 迁移配置属性页`（最近一批）
+- 已提交：日志列表页、分应用代理页、日志详情页、文件管理页、帮助页、外部资源页、配置属性页。
 
 ## 2. 已提交完成内容
 
@@ -143,6 +144,31 @@
 - 新增 `ic_help`、`ic_swap_vert` 图标与相关文案。
 - `:app:compileAlphaDebugKotlin` 通过，已打包并安装到设备，真机验收通过后提交。
 
+### 3.6 配置属性页（已提交）
+
+- `PropertiesActivity` 已改写为 Compose Activity，由 `Intent.uuid` 指定配置。
+- 新增 `ui/properties/PropertiesScreen.kt`、`ui/properties/PropertiesViewModel.kt`。
+- 配置页配置菜单新增“配置属性”入口（更新 / 编辑 / 配置属性 / 删除）。
+- 页面内容：
+  - 提示卡片：仅接受 Clash 配置文件（`<strong>` 加粗解析）
+  - “基本属性”卡片：名称、URL、Age 私钥、自动更新
+    - 名称：非空校验
+    - URL：仅 URL 类型可编辑，http(s) 校验；File 类型禁用
+    - Age 私钥：`Clash.veritySecretKeys` 校验，空值表示未设置
+    - 自动更新：空 = 禁用，否则至少 15 分钟；File 类型禁用
+  - “配置文件”卡片：浏览文件，进入 `FilesActivity`（pending 副本流程与原实现一致）
+  - 保存：校验 → patch + commit（带状态进度遮罩）→ 成功后 `RESULT_OK` 退出
+  - 返回：有未保存修改时弹出“退出而不保存”确认；处理中忽略返回
+  - 离开时 `onCleared` 调用 `release(uuid)` 清理 pending 副本（与原行为一致）
+- 共享组件抽取：`ui/components/StrongText.kt`（`buildStrongText`）与 `ui/components/TipsCard.kt`。
+- 顺带修复：`FilesViewModel` 将基础目录的 `providers` 虚拟目录（无论物理目录是否存在）统一标记为文件夹，避免显示成 `0 Bytes · 20806 天前`。
+- 设备验证：
+  - 配置页菜单出现“配置属性”，可进入新页面
+  - 页面展示提示卡、基本属性（名称/URL/Age 私钥/自动更新）与“浏览文件”
+  - 名称对话框正常；点击“浏览文件”进入文件管理页，`providers` 现在正确显示为“文件夹”
+  - 未实际保存修改，避免改动用户真实配置
+- `:app:compileAlphaDebugKotlin` 通过，已安装设备并完成真机验收后提交。
+
 ## 4. 设备与验证状态
 
 - 已连接 ADB 设备：`V2408A`（序列号 `10AF1N17CX0048U`），Android 17，分辨率 `1440×3168`，`560 dpi`（`1dp ≈ 3.5px`）。
@@ -179,7 +205,7 @@ adb shell monkey -p com.netscope.clash -c android.intent.category.LAUNCHER 1
 
 ### 6.1 旧 View/XML 页面迁移
 
-- `PropertiesActivity` / `NewProfileActivity`：配置属性与新建配置
+- `NewProfileActivity`：新建配置（含文件/URL/二维码/外部 Provider 导入）
 - `AppSettingsActivity`：应用设置
 - `ApkBrokenActivity`、`AppCrashedActivity`：异常页面
 - `ExternalControlActivity`、旧 `MainActivity`：外部控制兼容入口，可最后评估是否保留
@@ -200,7 +226,7 @@ adb shell monkey -p com.netscope.clash -c android.intent.category.LAUNCHER 1
 
 ## 7. 推荐下一步
 
-1. 迁移 `PropertiesActivity` / `NewProfileActivity`（配置属性与新建配置），并接通新配置页的“浏览文件”入口。
+1. 迁移 `NewProfileActivity`，并评估在新配置页接入二维码/外部 Provider 导入。
 2. 再迁移 `AppSettingsActivity`、异常页面等独立旧页面。
 3. 最后做弹窗风格统一、响应式/无障碍专项和旧资源清理。
 

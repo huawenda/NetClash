@@ -1,115 +1,47 @@
 package com.github.kr328.clash
 
-import com.github.kr328.clash.common.util.intent
-import com.github.kr328.clash.common.util.setUUID
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import com.github.kr328.clash.common.util.uuid
-import com.github.kr328.clash.design.PropertiesDesign
-import com.github.kr328.clash.design.ui.ToastDuration
-import com.github.kr328.clash.design.util.showExceptionToast
-import com.github.kr328.clash.service.model.Profile
-import com.github.kr328.clash.util.withProfile
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.selects.select
-import com.github.kr328.clash.design.R
+import com.github.kr328.clash.design.model.DarkMode
+import com.github.kr328.clash.design.store.UiStore
+import com.github.kr328.clash.ui.properties.PropertiesRoute
+import com.github.kr328.clash.ui.theme.NetClashTheme
 
-class PropertiesActivity : BaseActivity<PropertiesDesign>() {
-    private var canceled: Boolean = false
-    private lateinit var original: Profile
-
-    override suspend fun main() {
+class PropertiesActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         setResult(RESULT_CANCELED)
 
-        val uuid = intent.uuid ?: return finish()
-        val design = PropertiesDesign(this)
-
-        original = withProfile { queryByUUID(uuid) } ?: return finish()
-
-        design.profile = original
-
-        setContentDesign(design)
-
-        defer {
-            canceled = true
-
-            withProfile { release(uuid) }
+        val profileUuid = intent.uuid
+        if (profileUuid == null) {
+            finish()
+            return
         }
 
-        while (isActive) {
-            select<Unit> {
-                events.onReceive {
-                    when (it) {
-                        Event.ActivityStop -> {
-                            val profile = design.profile
-
-                            if (!canceled && profile != original) {
-                                withProfile {
-                                    patch(profile.uuid, profile.name, profile.source, profile.interval, profile.ageSecretKey)
-                                }
-                            }
-                        }
-                        Event.ServiceRecreated -> {
-                            finish()
-                        }
-                        else -> Unit
-                    }
-                }
-                design.requests.onReceive {
-                    when (it) {
-                        PropertiesDesign.Request.BrowseFiles -> {
-                            startActivity(FilesActivity::class.intent.setUUID(uuid))
-                        }
-                        PropertiesDesign.Request.Commit -> {
-                            design.verifyAndCommit()
-                        }
-                    }
-                }
+        enableEdgeToEdge()
+        setContent {
+            val context = LocalContext.current
+            val darkMode = remember { UiStore(context).darkMode }
+            val darkTheme = when (darkMode) {
+                DarkMode.Auto -> isSystemInDarkTheme()
+                DarkMode.ForceLight -> false
+                DarkMode.ForceDark -> true
             }
-        }
-    }
-
-    override fun onBackPressed() {
-        design?.apply {
-            launch {
-                if (!progressing) {
-                    if (original == profile || requestExitWithoutSaving())
+            NetClashTheme(darkTheme = darkTheme) {
+                PropertiesRoute(
+                    uuid = profileUuid,
+                    onExit = { finish() },
+                    onSaved = {
+                        setResult(RESULT_OK)
                         finish()
-                }
-            }
-        } ?: return super.onBackPressed()
-    }
-
-    private suspend fun PropertiesDesign.verifyAndCommit() {
-        when {
-            profile.name.isBlank() -> {
-                showToast(R.string.empty_name, ToastDuration.Long)
-            }
-            profile.type != Profile.Type.File && profile.source.isBlank() -> {
-                showToast(R.string.invalid_url, ToastDuration.Long)
-            }
-            else -> {
-                try {
-                    withProcessing { updateStatus ->
-                        withProfile {
-                            patch(profile.uuid, profile.name, profile.source, profile.interval, profile.ageSecretKey)
-
-                            coroutineScope {
-                                commit(profile.uuid) {
-                                    launch {
-                                        updateStatus(it)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    setResult(RESULT_OK)
-
-                    finish()
-                } catch (e: Exception) {
-                    showExceptionToast(e)
-                }
+                    },
+                )
             }
         }
     }

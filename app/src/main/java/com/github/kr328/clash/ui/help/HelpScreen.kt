@@ -21,9 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -40,15 +37,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.R
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.SettingDivider
 import com.github.kr328.clash.ui.components.SettingsSection
+import com.github.kr328.clash.ui.components.TipsCard
+import com.github.kr328.clash.ui.components.buildStrongText
 import com.github.kr328.clash.ui.icons.AutoMirroredIcon
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
@@ -157,7 +153,10 @@ fun HelpScreen(
                 verticalArrangement = Arrangement.spacedBy(NetClashSpacing.sectionGap),
             ) {
                 item {
-                    HelpTipsCard(text = tips)
+                    TipsCard(
+                        text = tips,
+                        iconRes = R.drawable.ic_help,
+                    )
                 }
                 item {
                     LinkSection(
@@ -174,56 +173,6 @@ fun HelpScreen(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun HelpTipsCard(
-    text: AnnotatedString,
-    modifier: Modifier = Modifier,
-) {
-    val palette = NetClashPalette.current
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = NetClashShapeTokens.card,
-        colors = CardDefaults.cardColors(
-            containerColor = palette.surfaceCard,
-            contentColor = palette.textPrimary,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = NetClashSpacing.cardPadding,
-                    vertical = NetClashSpacing.cardPadding,
-                ),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(NetClashSpacing.iconTileSize)
-                    .clip(NetClashShapeTokens.iconTile)
-                    .background(palette.surfaceSelected),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_help),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = palette.accentStrong,
-                )
-            }
-            Spacer(Modifier.width(NetClashSpacing.lg))
-            Text(
-                text = text,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.textPrimary,
-            )
         }
     }
 }
@@ -304,25 +253,3 @@ private fun HelpLinkRow(
     }
 }
 
-private fun buildStrongText(raw: String): AnnotatedString = buildAnnotatedString {
-    val tagRegex = Regex("</?strong>")
-    var bold = false
-    var last = 0
-
-    fun appendChunk(chunk: String) {
-        if (chunk.isEmpty()) return
-        val style = SpanStyle(
-            fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
-        )
-        pushStyle(style)
-        append(chunk)
-        pop()
-    }
-
-    tagRegex.findAll(raw).forEach { match ->
-        appendChunk(raw.substring(last, match.range.first))
-        bold = match.value == "<strong>"
-        last = match.range.last + 1
-    }
-    appendChunk(raw.substring(last))
-}

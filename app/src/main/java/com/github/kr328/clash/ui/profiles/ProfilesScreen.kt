@@ -61,6 +61,9 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.kr328.clash.R
+import com.github.kr328.clash.PropertiesActivity
+import com.github.kr328.clash.common.util.intent
+import com.github.kr328.clash.common.util.setUUID
 import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
@@ -115,6 +118,11 @@ fun ProfilesRoute(
         onSelect = viewModel::select,
         onUpdate = viewModel::update,
         onEdit = { editProfile = it },
+        onProperties = { profile ->
+            context.startActivity(
+                PropertiesActivity::class.intent.setUUID(profile.uuid),
+            )
+        },
         onDelete = { deleteProfile = it },
         modifier = modifier,
     )
@@ -182,6 +190,7 @@ fun ProfilesScreen(
     onSelect: (Profile) -> Unit,
     onUpdate: (Profile) -> Unit,
     onEdit: (Profile) -> Unit,
+    onProperties: (Profile) -> Unit,
     onDelete: (Profile) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -244,6 +253,7 @@ fun ProfilesScreen(
                                 onSelect = onSelect,
                                 onUpdate = onUpdate,
                                 onEdit = onEdit,
+                                onProperties = onProperties,
                                 onDelete = onDelete,
                             )
                         }
@@ -281,6 +291,7 @@ private fun ProfilesGroupCard(
     onSelect: (Profile) -> Unit,
     onUpdate: (Profile) -> Unit,
     onEdit: (Profile) -> Unit,
+    onProperties: (Profile) -> Unit,
     onDelete: (Profile) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -305,6 +316,7 @@ private fun ProfilesGroupCard(
                     onClick = { onSelect(profile) },
                     onUpdate = { onUpdate(profile) },
                     onEdit = { onEdit(profile) },
+                    onProperties = { onProperties(profile) },
                     onDelete = { onDelete(profile) },
                 )
             }
@@ -320,6 +332,7 @@ private fun ProfileRow(
     onClick: () -> Unit,
     onUpdate: () -> Unit,
     onEdit: () -> Unit,
+    onProperties: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -429,6 +442,13 @@ private fun ProfileRow(
                         onClick = {
                             menuExpanded = false
                             onEdit()
+                        },
+                    )
+                    NetClashDropdownMenuItem(
+                        text = stringResource(R.string.profiles_action_properties),
+                        onClick = {
+                            menuExpanded = false
+                            onProperties()
                         },
                     )
                     NetClashDropdownMenuItem(

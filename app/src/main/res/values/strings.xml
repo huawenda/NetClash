@@ -41,6 +41,7 @@
     <string name="profiles_badge_pending">未导入</string>
     <string name="profiles_action_update">更新</string>
     <string name="profiles_action_edit">编辑</string>
+    <string name="profiles_action_properties">配置属性</string>
     <string name="profiles_action_delete">删除</string>
     <string name="profiles_new_default_name">新配置</string>
     <string name="profiles_dialog_url_title">从 URL 导入</string>
@@ -58,6 +59,34 @@
     <string name="profiles_operation_failed">操作失败</string>
     <string name="profiles_updated">更新成功</string>
     <string name="profiles_update_failed">更新失败：%1$s</string>
+
+    <string name="properties_title">配置属性</string>
+    <string name="properties_tips"><![CDATA[仅接受 <strong>Clash 配置文件</strong>(包含<strong>代理</strong>/<strong>规则</strong>)]]></string>
+    <string name="properties_section_fields">基本属性</string>
+    <string name="properties_section_files">配置文件</string>
+    <string name="properties_field_name">名称</string>
+    <string name="properties_field_url">URL</string>
+    <string name="properties_field_age_key">Age 私钥</string>
+    <string name="properties_field_interval">自动更新</string>
+    <string name="properties_field_age_key_unset">未设置</string>
+    <string name="properties_field_interval_disabled">已禁用</string>
+    <string name="properties_field_interval_minutes">%1$d 分钟</string>
+    <string name="properties_browse_files">浏览文件</string>
+    <string name="properties_browse_files_subtitle">浏览配置文件和外部资源</string>
+    <string name="properties_action_save">保存</string>
+    <string name="properties_error_name_empty">名称不能为空</string>
+    <string name="properties_error_url_empty">URL 不能为空</string>
+    <string name="properties_error_url_invalid">仅接受 http:// 或 https:// 链接</string>
+    <string name="properties_error_interval">至少 15 分钟</string>
+    <string name="properties_error_age_key">无效格式，密钥应以 AGE-SECRET-KEY- 开头</string>
+    <string name="properties_age_key_hint">AGE-SECRET-KEY-…（可选）</string>
+    <string name="properties_exit_title">退出而不保存</string>
+    <string name="properties_exit_message">所有变更将会丢失</string>
+    <string name="properties_processing_init">正在初始化…</string>
+    <string name="properties_fetch_config">正在从 %1$s 下载配置文件…</string>
+    <string name="properties_fetch_provider">正在下载外部资源 %1$s…</string>
+    <string name="properties_verifying">正在校验…</string>
+    <string name="properties_operation_failed">操作失败</string>
 
     <string name="proxy_mode_rule">规则</string>
     <string name="proxy_mode_global">全局</string>

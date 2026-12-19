@@ -231,7 +231,13 @@ class FilesViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun loadFiles(stack: List<DirectoryNode>): List<File> {
         val documentId = stack.lastOrNull()?.id ?: rootId
         return if (stack.isEmpty()) {
-            val list = client.list(documentId)
+            val list = client.list(documentId).map { file ->
+                if (file.id.endsWith("/providers")) {
+                    file.copy(isDirectory = true, size = 0L, lastModified = 0L)
+                } else {
+                    file
+                }
+            }
             val config = list.firstOrNull { it.id.endsWith("config.yaml") }
             if (config == null || config.size > 0) list else listOf(config)
         } else {

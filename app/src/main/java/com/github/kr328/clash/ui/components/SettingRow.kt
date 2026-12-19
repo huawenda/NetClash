@@ -1,7 +1,9 @@
 package com.github.kr328.clash.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -20,6 +22,7 @@ import com.github.kr328.clash.R
 import com.github.kr328.clash.ui.ElidedTextTooltipBox
 import com.github.kr328.clash.ui.icons.AutoMirroredIcon
 import com.github.kr328.clash.ui.rememberElidedTextState
+import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashSpacing
 
 /**
@@ -33,38 +36,62 @@ internal fun SettingRow(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
+    val palette = NetClashPalette.current
+    val hasDivider = LocalSettingsSectionDividers.current
+    val valueColor = if (onClick != null) palette.accentText else palette.textSecondary
+
     if (onClick != null) {
-        Row(
+        Box(
             modifier = modifier
                 .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onClick)
-                .heightIn(min = NetClashSpacing.minTouchTarget)
-                .padding(horizontal = NetClashSpacing.rowHorizontal),
-            verticalAlignment = Alignment.CenterVertically,
+                .clickable(role = Role.Button, onClick = onClick),
         ) {
-            Text(
-                text = label,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = value,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.End,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            AutoMirroredIcon(
-                resId = R.drawable.ic_chevron_right,
-                contentDescription = null,
+            Row(
                 modifier = Modifier
-                    .padding(start = NetClashSpacing.xs)
-                    .size(16.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+                    .fillMaxWidth()
+                    .heightIn(min = NetClashSpacing.rowMinHeightSingleLine)
+                    .padding(
+                        horizontal = NetClashSpacing.rowHorizontal,
+                        vertical = NetClashSpacing.rowVertical,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = label,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.textPrimary,
+                )
+                if (value.isNotEmpty()) {
+                    Text(
+                        text = value,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = valueColor,
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+                if (value.isEmpty()) {
+                    AutoMirroredIcon(
+                        resId = R.drawable.ic_chevron_right,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .padding(start = NetClashSpacing.xs)
+                            .size(16.dp),
+                        tint = palette.textSecondary,
+                    )
+                }
+            }
+            if (hasDivider) {
+                SettingDivider(
+                    startPadding = NetClashSpacing.rowHorizontal,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+            }
         }
     } else {
         val tooltip = rememberElidedTextState()
@@ -74,10 +101,9 @@ internal fun SettingRow(
             state = tooltip,
             modifier = modifier.fillMaxWidth(),
         ) {
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = NetClashSpacing.minTouchTarget)
                     .then(
                         if (tooltip.overflow) {
                             Modifier.clickable(
@@ -88,26 +114,41 @@ internal fun SettingRow(
                         } else {
                             Modifier
                         },
-                    )
-                    .padding(horizontal = NetClashSpacing.rowHorizontal),
-                verticalAlignment = Alignment.CenterVertically,
+                    ),
             ) {
-                Text(
-                    text = label,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = value,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.End,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    onTextLayout = tooltip::updateOverflow,
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = NetClashSpacing.rowMinHeightSingleLine)
+                        .padding(
+                            horizontal = NetClashSpacing.rowHorizontal,
+                            vertical = NetClashSpacing.rowVertical,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = label,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.textPrimary,
+                    )
+                    Text(
+                        text = value,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = valueColor,
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        onTextLayout = tooltip::updateOverflow,
+                    )
+                }
+                if (hasDivider) {
+                    SettingDivider(
+                        startPadding = NetClashSpacing.rowHorizontal,
+                        modifier = Modifier.align(Alignment.TopCenter),
+                    )
+                }
             }
         }
     }

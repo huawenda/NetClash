@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -49,7 +48,6 @@ import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.SettingRow
 import com.github.kr328.clash.ui.components.SettingsSection
 import com.github.kr328.clash.ui.components.SwitchRow
-import com.github.kr328.clash.ui.icons.AutoMirroredIcon
 import com.github.kr328.clash.ui.theme.NetClashSpacing
 
 @Composable
@@ -154,14 +152,7 @@ fun NetworkSettingsScreen(
         topBar = {
             NetClashTopBar(
                 title = stringResource(R.string.settings_network),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        AutoMirroredIcon(
-                            resId = R.drawable.ic_arrow_back,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
+                onBack = onBack,
             )
         },
     ) { inner ->

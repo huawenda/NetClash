@@ -1,38 +1,67 @@
 package com.github.kr328.clash.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.github.kr328.clash.ui.theme.NetClashSpacing
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.unit.dp
+import com.github.kr328.clash.ui.theme.NetClashPalette
+import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 
-/** 设置分组：SectionHeader + 卡片容器。 */
+internal val LocalSettingsSectionDividers = staticCompositionLocalOf { false }
+
+/** 设置分组：可选卡片内标题 + 白色无阴影卡片。 */
 @Composable
 internal fun SettingsSection(
-    title: String,
+    title: String? = null,
+    dividers: Boolean = true,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Column(
+    val palette = NetClashPalette.current
+
+    Card(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(NetClashSpacing.sectionTitleGap),
+        shape = NetClashShapeTokens.card,
+        colors = CardDefaults.cardColors(
+            containerColor = palette.surfaceCard,
+            contentColor = palette.textPrimary,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        SectionHeader(title = title)
-        Card(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
         ) {
-            Column(
-                modifier = Modifier.padding(vertical = NetClashSpacing.xs),
-            ) {
-                content()
+            if (!title.isNullOrBlank()) {
+                SectionHeader(title = title)
+            }
+            Box(modifier = Modifier.fillMaxWidth()) {
+                CompositionLocalProvider(
+                    LocalSettingsSectionDividers provides dividers,
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        content()
+                    }
+                }
+                if (dividers) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(palette.surfaceCard)
+                            .zIndex(1f),
+                    )
+                }
             }
         }
     }

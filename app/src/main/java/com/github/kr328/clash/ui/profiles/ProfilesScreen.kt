@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -59,6 +60,7 @@ import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.components.NetClashTopBar
+import com.github.kr328.clash.ui.components.NetClashTopBarAction
 import com.github.kr328.clash.ui.theme.NetClashSpacing
 import java.util.concurrent.TimeUnit
 
@@ -179,19 +181,24 @@ fun ProfilesScreen(
                 title = stringResource(R.string.nav_profiles),
                 actions = {
                     if (updatable) {
-                        IconButton(onClick = onUpdateAll, enabled = !state.busy) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_refresh),
-                                contentDescription = stringResource(R.string.profiles_action_update),
-                            )
-                        }
-                    }
-                    IconButton(onClick = onAddClick, enabled = !state.busy) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_add),
-                            contentDescription = stringResource(R.string.profiles_add),
+                        NetClashTopBarAction(
+                            iconRes = R.drawable.ic_refresh,
+                            contentDescription = stringResource(R.string.profiles_action_update),
+                            onClick = onUpdateAll,
+                            enabled = !state.busy,
                         )
                     }
+                    NetClashTopBarAction(
+                        iconRes = R.drawable.ic_add,
+                        contentDescription = stringResource(R.string.profiles_add),
+                        onClick = onAddClick,
+                        modifier = if (updatable) {
+                            Modifier
+                        } else {
+                            Modifier.width(NetClashSpacing.topBarActionPillHeight)
+                        },
+                        enabled = !state.busy,
+                    )
                 },
             )
         },

@@ -1,45 +1,176 @@
 package com.github.kr328.clash.ui.components
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.github.kr328.clash.R
+import com.github.kr328.clash.ui.icons.AutoMirroredIcon
+import com.github.kr328.clash.ui.theme.NetClashPalette
+import com.github.kr328.clash.ui.theme.NetClashSpacing
 
-/**
- * 统一顶栏：容器与页面同色，滚动时只遮挡内容、不形成色带。
- */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun NetClashTopBar(
     title: String,
     modifier: Modifier = Modifier,
-    scrollBehavior: TopAppBarScrollBehavior? = null,
-    titleMaxLines: Int = 2,
-    navigationIcon: @Composable () -> Unit = {},
-    actions: @Composable RowScope.() -> Unit = {},
+    titleMaxLines: Int = 1,
+    onBack: (() -> Unit)? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    val colors = TopAppBarDefaults.topAppBarColors(
-        containerColor = MaterialTheme.colorScheme.surface,
-        scrolledContainerColor = MaterialTheme.colorScheme.surface,
+    val palette = NetClashPalette.current
+    val backInset = NetClashSpacing.minTouchTarget +
+        NetClashSpacing.topBarHorizontal +
+        NetClashSpacing.xs
+    val actionsInset = NetClashSpacing.topBarActionItemWidth * 2 +
+        NetClashSpacing.topBarHorizontal +
+        NetClashSpacing.xs
+    val titleInset = maxOf(
+        NetClashSpacing.pageHorizontal,
+        if (onBack != null) backInset else 0.dp,
+        if (actions != null) actionsInset else 0.dp,
     )
-    TopAppBar(
-        title = {
-            Text(
-                text = title,
-                maxLines = titleMaxLines,
-                overflow = TextOverflow.Ellipsis,
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(palette.surfaceCanvas)
+            .statusBarsPadding()
+            .height(NetClashSpacing.topBarActionHeight)
+            .padding(horizontal = NetClashSpacing.topBarHorizontal),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (onBack != null) {
+            FloatingBackButton(
+                onBack = onBack,
+                modifier = Modifier.align(Alignment.CenterStart),
             )
-        },
-        modifier = modifier,
-        navigationIcon = navigationIcon,
-        actions = actions,
-        colors = colors,
-        scrollBehavior = scrollBehavior,
-    )
+        }
+
+        Text(
+            text = title,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = titleInset),
+            style = MaterialTheme.typography.titleLarge,
+            color = palette.textPrimary,
+            textAlign = TextAlign.Center,
+            maxLines = titleMaxLines,
+            overflow = TextOverflow.Ellipsis,
+        )
+
+        if (actions != null) {
+            FloatingSurface(
+                modifier = Modifier.align(Alignment.CenterEnd),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .height(NetClashSpacing.topBarActionPillHeight),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    actions.invoke(this)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingBackButton(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = NetClashPalette.current
+
+    Box(
+        modifier = modifier
+            .size(NetClashSpacing.minTouchTarget)
+            .clip(CircleShape)
+            .clickable(
+                role = Role.Button,
+                onClick = onBack,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        FloatingSurface(
+            modifier = Modifier.size(NetClashSpacing.topBarButtonSize),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                AutoMirroredIcon(
+                    resId = R.drawable.ic_arrow_back,
+                    contentDescription = stringResource(R.string.action_back),
+                    modifier = Modifier.size(NetClashSpacing.topBarIconSize),
+                    tint = palette.textPrimary,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun NetClashTopBarAction(
+    @DrawableRes iconRes: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+) {
+    val palette = NetClashPalette.current
+    val contentColor = when {
+        loading -> palette.accent
+        enabled -> palette.textPrimary
+        else -> palette.textPrimary.copy(alpha = 0.38f)
+    }
+
+    Box(
+        modifier = modifier
+            .size(
+                width = NetClashSpacing.topBarActionItemWidth,
+                height = NetClashSpacing.topBarActionPillHeight,
+            )
+            .clip(CircleShape)
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                color = contentColor,
+                strokeWidth = 2.dp,
+            )
+        } else {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = contentDescription,
+                modifier = Modifier.size(NetClashSpacing.topBarIconSize),
+                tint = contentColor,
+            )
+        }
+    }
 }

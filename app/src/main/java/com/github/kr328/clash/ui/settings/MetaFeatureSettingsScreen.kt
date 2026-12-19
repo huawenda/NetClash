@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -39,7 +38,6 @@ import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.SettingRow
 import com.github.kr328.clash.ui.components.SettingsSection
-import com.github.kr328.clash.ui.icons.AutoMirroredIcon
 import com.github.kr328.clash.ui.theme.NetClashSpacing
 
 @Composable
@@ -166,14 +164,7 @@ fun MetaFeatureSettingsScreen(
         topBar = {
             NetClashTopBar(
                 title = stringResource(R.string.settings_meta_features),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        AutoMirroredIcon(
-                            resId = R.drawable.ic_arrow_back,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
+                onBack = onBack,
             )
         },
     ) { inner ->

@@ -28,7 +28,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -58,6 +57,7 @@ import com.github.kr328.clash.core.model.TunnelState
 import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.components.NetClashTopBar
+import com.github.kr328.clash.ui.components.NetClashTopBarAction
 import com.github.kr328.clash.ui.theme.LATENCY_FAST_MS
 import com.github.kr328.clash.ui.theme.LATENCY_SLOW_MS
 import com.github.kr328.clash.ui.theme.NetClashSpacing
@@ -123,22 +123,13 @@ fun ProxyScreen(
                             onSetSort(it)
                         },
                     )
-                    IconButton(
+                    NetClashTopBarAction(
+                        iconRes = R.drawable.ic_refresh,
+                        contentDescription = stringResource(R.string.proxy_action_test),
                         onClick = onTestDelay,
                         enabled = state.selectedGroup != null && !state.testing,
-                    ) {
-                        if (state.testing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                            )
-                        } else {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_refresh),
-                                contentDescription = stringResource(R.string.proxy_action_test),
-                            )
-                        }
-                    }
+                        loading = state.testing,
+                    )
                 },
             )
         },
@@ -231,12 +222,11 @@ private fun SortMenu(
     onSelect: (ProxySort) -> Unit,
 ) {
     Box {
-        IconButton(onClick = onExpand) {
-            Icon(
-                painter = painterResource(R.drawable.ic_sort),
-                contentDescription = stringResource(R.string.proxy_sort_default),
-            )
-        }
+        NetClashTopBarAction(
+            iconRes = R.drawable.ic_sort,
+            contentDescription = stringResource(R.string.proxy_sort_default),
+            onClick = onExpand,
+        )
         DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
             listOf(
                 ProxySort.Default to R.string.proxy_sort_default,

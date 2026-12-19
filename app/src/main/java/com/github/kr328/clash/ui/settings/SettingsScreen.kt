@@ -165,7 +165,10 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(NetClashSpacing.sectionGap),
             ) {
                 item {
-                    SettingsSection(title = stringResource(R.string.settings_section_appearance)) {
+                    SettingsSection(
+                        title = stringResource(R.string.settings_section_appearance),
+                        dividers = false,
+                    ) {
                         SettingRow(
                             label = stringResource(R.string.settings_theme),
                             value = stringResource(themeLabelRes(state.darkMode)),
@@ -174,7 +177,10 @@ fun SettingsScreen(
                     }
                 }
                 item {
-                    SettingsSection(title = stringResource(R.string.settings_section_connection)) {
+                    SettingsSection(
+                        title = stringResource(R.string.settings_section_connection),
+                        dividers = false,
+                    ) {
                         SwitchRow(
                             label = stringResource(R.string.settings_enable_vpn),
                             checked = state.enableVpn,
@@ -183,7 +189,10 @@ fun SettingsScreen(
                     }
                 }
                 item {
-                    SettingsSection(title = stringResource(R.string.settings_section_advanced)) {
+                    SettingsSection(
+                        title = stringResource(R.string.settings_section_advanced),
+                        dividers = false,
+                    ) {
                         SettingRow(
                             label = stringResource(R.string.settings_network),
                             value = "",
@@ -212,7 +221,10 @@ fun SettingsScreen(
                     }
                 }
                 item {
-                    SettingsSection(title = stringResource(R.string.settings_section_about)) {
+                    SettingsSection(
+                        title = stringResource(R.string.settings_section_about),
+                        dividers = false,
+                    ) {
                         SettingRow(
                             label = stringResource(R.string.settings_app_version),
                             value = state.appVersion.ifEmpty { "-" },

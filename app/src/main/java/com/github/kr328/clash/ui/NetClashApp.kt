@@ -18,12 +18,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.WideNavigationRail
@@ -45,29 +45,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import com.github.kr328.clash.design.model.DarkMode
+import com.github.kr328.clash.ui.components.FloatingSurface
 import com.github.kr328.clash.ui.home.HomeRoute
 import com.github.kr328.clash.ui.profiles.ProfilesRoute
 import com.github.kr328.clash.ui.proxy.ProxyRoute
 import com.github.kr328.clash.ui.settings.SettingsRoute
 import com.github.kr328.clash.ui.theme.LocalIsDarkTheme
 import com.github.kr328.clash.ui.theme.NetClashMotion
+import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashSpacing
 import kotlinx.coroutines.launch
 
@@ -105,7 +105,7 @@ fun NetClashApp(onDarkModeChange: (DarkMode) -> Unit = {}) {
     CompositionLocalProvider(
         LocalPageHorizontalMargin provides pageHorizontalMargin,
         LocalPageBottomContentPadding provides if (compact) {
-            NetClashSpacing.pageBottom + NetClashSpacing.floatingNavHeight + NetClashSpacing.md
+            NetClashSpacing.pageBottom + NetClashSpacing.floatingNavHeight + NetClashSpacing.lg
         } else {
             NetClashSpacing.pageBottom
         },
@@ -134,9 +134,9 @@ fun NetClashApp(onDarkModeChange: (DarkMode) -> Unit = {}) {
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
                             .padding(
-                                start = LocalPageHorizontalMargin.current,
-                                end = LocalPageHorizontalMargin.current,
-                                bottom = NetClashSpacing.md,
+                                start = NetClashSpacing.md,
+                                end = NetClashSpacing.md,
+                                bottom = NetClashSpacing.sm,
                             ),
                     )
                 }
@@ -214,11 +214,10 @@ private fun FloatingNavigationBar(
     }
     var pressedDestination by remember { mutableStateOf<Destination?>(null) }
     val isDark = LocalIsDarkTheme.current
-    val restingIndicatorColor = MaterialTheme.colorScheme.onSurface.copy(
-        alpha = if (isDark) 0.12f else 0.06f,
-    )
-    val pressedIndicatorColor = MaterialTheme.colorScheme.onSurface.copy(
-        alpha = if (isDark) 0.26f else 0.16f,
+    val palette = NetClashPalette.current
+    val restingIndicatorColor = palette.surfaceSelected
+    val pressedIndicatorColor = palette.accent.copy(
+        alpha = if (isDark) 0.26f else 0.18f,
     )
     val indicatorColor by animateColorAsState(
         targetValue = if (pressedDestination != null) {
@@ -235,26 +234,64 @@ private fun FloatingNavigationBar(
         label = "floatingNavIndicatorScale",
     )
     val density = LocalDensity.current
-    val contentStart = with(density) { NetClashSpacing.sm.toPx() }
-    val spacing = with(density) { NetClashSpacing.xs.toPx() }
-    val overhang = with(density) { NetClashSpacing.xs.toPx() }
-    val verticalPadding = with(density) { NetClashSpacing.xs.toPx() }
+    val textMeasurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall
     val barHeight = NetClashSpacing.floatingNavHeight
+    val verticalInset =
+        (NetClashSpacing.floatingNavHeight - NetClashSpacing.floatingNavSelectedHeight) / 2
+    val verticalPadding = with(density) { verticalInset.toPx() }
+    val sidePaddingPx = with(density) { NetClashSpacing.floatingNavSidePadding.toPx() }
+    val iconSizePx = with(density) { NetClashSpacing.floatingNavIconSize.toPx() }
+    val itemHorizontalPaddingPx = with(density) {
+        NetClashSpacing.floatingNavItemHorizontalPadding.toPx()
+    }
+    val naturalItemWidthsPx = destinations.map { destination ->
+        val labelWidthPx = textMeasurer.measure(
+            text = AnnotatedString(labels.getValue(destination)),
+            style = labelStyle,
+            maxLines = 1,
+            softWrap = false,
+        ).size.width
+        maxOf(labelWidthPx.toFloat(), iconSizePx) + itemHorizontalPaddingPx * 2
+    }
+    var barWidthPx by remember { mutableIntStateOf(0) }
+    val innerWidthPx = (barWidthPx - sidePaddingPx * 2).coerceAtLeast(0f)
+    val totalNaturalWidthPx = naturalItemWidthsPx.sum()
+    val itemWidthsPx: List<Float>
+    val itemGapPx: Float
+    if (barWidthPx <= 0 || destinations.isEmpty()) {
+        itemWidthsPx = naturalItemWidthsPx
+        itemGapPx = 0f
+    } else if (totalNaturalWidthPx <= innerWidthPx || destinations.size == 1) {
+        itemWidthsPx = naturalItemWidthsPx
+        itemGapPx = if (destinations.size > 1) {
+            (innerWidthPx - totalNaturalWidthPx) / (destinations.size - 1)
+        } else {
+            0f
+        }
+    } else {
+        val scale = innerWidthPx / totalNaturalWidthPx
+        itemWidthsPx = naturalItemWidthsPx.map { it * scale }
+        itemGapPx = 0f
+    }
+    val itemWidthsDp = itemWidthsPx.map { widthPx ->
+        with(density) { widthPx.toDp() }
+    }
+    val itemGapDp = with(density) { itemGapPx.toDp() }
     val fastSpatial = NetClashMotion.fastSpatialSpec<Float>()
     val defaultSpatial = NetClashMotion.defaultSpatialSpec<Float>()
-    var barWidthPx by remember { mutableIntStateOf(0) }
     val indicatorLeft = remember { Animatable(0f) }
     val indicatorRight = remember { Animatable(0f) }
     var indicatorPositioned by remember { mutableStateOf(false) }
 
-    LaunchedEffect(selectedIndex, barWidthPx, destinations.size) {
-        if (barWidthPx <= 0 || destinations.isEmpty()) return@LaunchedEffect
-        val itemWidth = (
-            (barWidthPx - contentStart * 2 - spacing * (destinations.size - 1)) /
-                destinations.size
-            ).coerceAtLeast(0f)
-        val targetLeft = contentStart + selectedIndex * (itemWidth + spacing) - overhang
-        val targetRight = targetLeft + itemWidth + overhang * 2
+    LaunchedEffect(selectedIndex, itemWidthsPx, itemGapPx) {
+        if (barWidthPx <= 0 || destinations.isEmpty() || itemWidthsPx.isEmpty()) {
+            return@LaunchedEffect
+        }
+        val targetLeft = sidePaddingPx +
+            itemWidthsPx.take(selectedIndex).sum() +
+            itemGapPx * selectedIndex
+        val targetRight = targetLeft + itemWidthsPx[selectedIndex]
         if (!indicatorPositioned) {
             indicatorLeft.snapTo(targetLeft)
             indicatorRight.snapTo(targetRight)
@@ -278,20 +315,13 @@ private fun FloatingNavigationBar(
         }
     }
 
-    Surface(
+    FloatingSurface(
         modifier = modifier
+            .widthIn(max = NetClashSpacing.floatingNavMaxWidth)
             .fillMaxWidth()
             .height(barHeight)
-            .onSizeChanged { barWidthPx = it.width }
-            .glassRim(
-                rimColor = MaterialTheme.colorScheme.surfaceBright,
-                isDark = isDark,
-            ),
+            .onSizeChanged { barWidthPx = it.width },
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 3.dp,
-        shadowElevation = 6.dp,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Box(
@@ -318,11 +348,11 @@ private fun FloatingNavigationBar(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(
-                        horizontal = NetClashSpacing.sm,
-                        vertical = NetClashSpacing.xs,
+                        horizontal = NetClashSpacing.floatingNavSidePadding,
+                        vertical = verticalInset,
                     ),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(NetClashSpacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(itemGapDp),
             ) {
                 destinations.forEachIndexed { index, destination ->
                     val selected = destination == current
@@ -340,10 +370,18 @@ private fun FloatingNavigationBar(
                         animationSpec = NetClashMotion.fastEffectsSpec(),
                         label = "floatingNavPressAlpha",
                     )
-                    val contentColor = MaterialTheme.colorScheme.onSurface
+                    val contentColor by animateColorAsState(
+                        targetValue = if (selected) {
+                            palette.accentStrong
+                        } else {
+                            palette.textPrimary
+                        },
+                        animationSpec = NetClashMotion.fastEffectsSpec(),
+                        label = "floatingNavContentColor",
+                    )
                     Column(
                         modifier = Modifier
-                            .weight(1f)
+                            .width(itemWidthsDp[index])
                             .fillMaxHeight()
                             .graphicsLayer { alpha = pressAlpha }
                             .clip(CircleShape)
@@ -366,7 +404,7 @@ private fun FloatingNavigationBar(
                                 if (selected) destination.selectedIconRes else destination.iconRes,
                             ),
                             contentDescription = null,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(NetClashSpacing.floatingNavIconSize),
                             tint = contentColor,
                         )
                         Spacer(Modifier.height(NetClashSpacing.xs))
@@ -382,45 +420,6 @@ private fun FloatingNavigationBar(
             }
         }
     }
-}
-
-/** 胶囊 rim：底描边 + 左上到右下的高光渐变描边。 */
-private fun Modifier.glassRim(
-    rimColor: Color,
-    isDark: Boolean,
-): Modifier = drawWithContent {
-    drawContent()
-    val strokeWidth = 1.dp.toPx()
-    val inset = strokeWidth / 2f
-    val cornerRadius = CornerRadius(
-        x = ((size.height - strokeWidth) / 2f).coerceAtLeast(0f),
-        y = ((size.height - strokeWidth) / 2f).coerceAtLeast(0f),
-    )
-    val bounds = Size(
-        width = (size.width - strokeWidth).coerceAtLeast(0f),
-        height = (size.height - strokeWidth).coerceAtLeast(0f),
-    )
-    drawRoundRect(
-        color = rimColor.copy(alpha = if (isDark) 0.14f else 0.35f),
-        topLeft = Offset(inset, inset),
-        size = bounds,
-        cornerRadius = cornerRadius,
-        style = Stroke(width = strokeWidth),
-    )
-    drawRoundRect(
-        brush = Brush.linearGradient(
-            colors = listOf(
-                rimColor.copy(alpha = if (isDark) 0.55f else 0.95f),
-                rimColor.copy(alpha = if (isDark) 0.18f else 0.4f),
-            ),
-            start = Offset(0f, 0f),
-            end = Offset(size.width, size.height),
-        ),
-        topLeft = Offset(inset, inset),
-        size = bounds,
-        cornerRadius = cornerRadius,
-        style = Stroke(width = strokeWidth),
-    )
 }
 
 @Composable

@@ -2,29 +2,17 @@
 
 > 更新时间：2026-12-19  
 > 分支：`feat/compose-ui`  
-> 当前 HEAD：`b914b719 feat(ui): 完成首页、代理、配置与设置主页迁移`
+> 当前 HEAD：`feat(ui): 迁移实时日志详情与文件管理页`（最近一批）
 
 ## 1. Git 状态
 
-- 当前分支比 `origin/feat/compose-ui` 领先 3 个提交。
+- 当前分支比 `origin/feat/compose-ui` 领先 5 个提交，工作区干净。
 - 最近提交：
   - `bdd8b600 feat(ui): 按 Telegram 风格重做主题、组件与导航`
   - `b914b719 feat(ui): 完成首页、代理、配置与设置主页迁移`
-- 工作区当前有尚未提交的日志页与分应用代理页迁移：
-  - `AccessControlActivity.kt`
-  - `LogsActivity.kt`
-  - `HubRow.kt`
-  - `ui/access/AccessControlScreen.kt`
-  - `ui/access/AccessControlViewModel.kt`
-  - `ui/logs/LogsScreen.kt`
-  - `ui/logs/LogsViewModel.kt`
-  - `values/strings.xml`
-  - `drawable/ic_close.xml`
-  - `drawable/ic_delete.xml`
-  - `drawable/ic_search.xml`
-- 同时有未提交的文档改动：
-  - `docs/ui-migration-progress.md`（本文件，新增）
-  - `docs/ui-design-spec.md`（顶部增加进度文档链接）
+  - `1c9e1397 feat(ui): 迁移日志页与分应用代理页并补充交接文档`
+  - `feat(ui): 迁移实时日志详情与文件管理页`（最近一批）
+- 已提交：日志列表页、分应用代理页、日志详情页、文件管理页。
 
 ## 2. 已提交完成内容
 
@@ -76,43 +64,67 @@
   - 顶栏使用半透明底色 + `16dp` 渐隐
   - 底部悬浮导航后方使用 `24dp` 渐隐遮罩
 
-## 3. 已完成但尚未提交
+## 3. 最近迁移批次（最近一批，已提交）
 
-### 3.1 日志页
+### 3.1 实时日志与日志详情页（`LogcatActivity`）
 
-- `LogsActivity` 已改为 Compose Activity。
-- 新增 `ui/logs/LogsScreen.kt`、`LogsViewModel.kt`。
+- `LogcatActivity` 已改为 Compose Activity，按 `Intent.fileName` 区分：
+  - 无文件名：实时日志流；有文件名：历史日志详情。
+- 新增 `ui/logs/LogcatScreen.kt`、`ui/logs/LogcatViewModel.kt`。
+- 实时日志：
+  - 启动并绑定 `LogcatService`，每 `500 ms` 拉取 `snapshot`
+  - 消息卡片：等级（Debug/Info/Warning/Error 分色）、时间、等宽字体正文
+  - 新日志追加时自动跟随底部；用户向上翻阅后不再强制滚动，回到底部后恢复跟随
+  - 顶栏右侧“停止记录”按钮：停止服务、返回 `LogsActivity`
+  - 系统返回键仅退出页面，不停止后台记录（与原行为一致）
+- 日志详情：
+  - `LogcatReader` 读取历史文件
+  - 顶栏“删除”（二次确认，删除后返回列表）与“导出”（系统 `CreateDocument`，导出进度遮罩与完成提示）
+  - 空状态与加载状态
+- 通用：
+  - 长按消息卡片复制日志并显示 Snackbar
+  - 无效文件 Toast 提示并退出
+  - 实时/详情标题分别为“实时日志”“日志详情”
+- 设备验证均已通过：
+  - 日志详情页读取历史文件正常，消息卡片与顶栏操作显示正常
+  - 长按复制显示“已复制日志”
+  - 删除确认弹窗正常（未实际确认删除）
+  - 导出可正常拉起系统文件选择器（未写入文件）
+  - 实时日志页显示消息；停止按钮可停止 `LogcatService` 并返回日志列表
+
+### 3.2 文件管理页（`FilesActivity`）
+
+- `FilesActivity` 已改为 Compose Activity，由 `Intent.uuid` 指定配置。
+- 新增 `ui/files/FilesScreen.kt`、`ui/files/FilesViewModel.kt`。
 - 支持：
-  - 开始实时日志
-  - 历史日志列表
-  - 无日志空状态
-  - 删除全部日志确认
-  - 返回页面时刷新列表
-- 打开历史文件和开始实时日志仍进入旧 `LogcatActivity`。
+  - 根目录列表：`config.yaml` 与 `providers`（外部资源文件列表）虚拟目录
+  - `config.yaml` 为空时只显示该文件（沿用旧逻辑）
+  - 进入子目录、顶栏标题显示当前目录名、返回键/返回按钮逐级返回
+  - 文件行：类型图标、名称、大小与修改时间（每分钟刷新）、目录/文件区分
+  - 文件下拉菜单：导入、导出、重命名、删除（按上下文条件显隐）
+  - 根目录下 URL 类型配置（`configurationEditable = false`）不显示导入
+  - 根目录不显示重命名/删除；空操作集合时隐藏“更多”按钮
+  - 子目录顶栏“+”导入新文件
+  - 重命名/新文件名对话框：`PatternFileName` 校验、错误提示、确定禁用
+  - 删除二次确认对话框
+  - 操作后刷新列表、Snackbar 提示、忙碌进度条
+  - 点击文件以 VIEW 打开（沿用 DocumentsProvider grantPermissions）
+- 设备验证：
+  - 通过临时导出的调试方式进入文件管理页，验证根目录、空文件夹状态、进入目录、顶栏“+”（拉起 GetContent）
+  - 验证根目录 URL 配置菜单仅显示“导出”
+  - 临时在 `providers` 目录放置测试文件后验证四项目下拉菜单、重命名对话框、非法文件名校验与删除确认弹窗
+  - 测试文件与临时目录已清理，`android:exported` 已还原为 `false`
 
-### 3.2 分应用代理页
+### 3.3 子页面转场问题（已回退，不处理）
 
-- `AccessControlActivity` 已改为 Compose Activity。
-- 新增 `ui/access/AccessControlScreen.kt`、`AccessControlViewModel.kt`。
-- 支持：
-  - 应用列表、图标、名称和包名
-  - 应用选择勾选
-  - 应用名/包名实时搜索
-  - 全选、清除、反选
-  - 系统应用开关
-  - 反转顺序
-  - 按名称/包名/安装时间/更新时间排序
-  - 剪贴板导入导出
-  - 离开页面时保存选择
-  - 服务运行时，选择变化后沿用原逻辑重启服务
-- 当前设备实测加载 106 个应用，列表、搜索和菜单均已打开验证。
-- 为避免修改用户真实选择，没有实际切换任何应用项。
+- 投屏验收时看到进入 `AccessControlActivity` / `LogsActivity` 有系统 Activity 转场（右侧滑入、圆角、黑角）。
+- 真机验收无问题，确认为投屏验收方式导致；原先的 `BootstrapSubpageTheme` / 无窗口动画改动已全部回退，不再处理。
 
-### 3.3 其他未提交改动
+### 3.4 已提交批次（`1c9e1397`）
 
-- `HubRow` 增加可选 `titleColor`。
-- 新增 `ic_close.xml`、`ic_delete.xml`、`ic_search.xml`。
-- 新增日志页和分应用代理页文案。
+- 日志列表页 `LogsActivity`：开始实时日志、历史列表、空状态、删除全部确认。
+- 分应用代理页 `AccessControlActivity`：应用列表、搜索、全选/清除/反选、系统应用、排序、反转、剪贴板导入导出、离开保存与重启服务逻辑。
+- `HubRow` 增加可选 `titleColor`；新增 `ic_close`、`ic_delete`、`ic_search`。
 
 ## 4. 设备与验证状态
 
@@ -126,7 +138,7 @@
   - `:app:compileAlphaDebugKotlin` 成功
   - `:app:packageAlphaDebug` 成功
   - ADB 安装成功
-- 交接时前台页面：系统“开发者选项”设置页；上一次应用内验证页面为分应用代理（应用列表已加载，搜索框与菜单已关闭）。
+- 当前前台页面：NetClash 首页（MainActivityAlias）。
 - 当前服务未保持连接；需要验证代理节点时，在首页点击“连接”即可。
 - 设备中存在用户添加的真实配置；只用于 UI 效果验证，不读取或记录配置内容和节点详情。
 
@@ -150,8 +162,6 @@ adb shell monkey -p com.netscope.clash -c android.intent.category.LAUNCHER 1
 
 ### 6.1 旧 View/XML 页面迁移
 
-- `LogcatActivity`：日志详情与实时日志页
-- `FilesActivity`：文件管理
 - `HelpActivity`：帮助
 - `ProvidersActivity`：Provider 管理
 - `PropertiesActivity` / `NewProfileActivity`：配置属性与新建配置
@@ -175,10 +185,9 @@ adb shell monkey -p com.netscope.clash -c android.intent.category.LAUNCHER 1
 
 ## 7. 推荐下一步
 
-1. 验收并提交当前的日志页 + 分应用代理页改动。
-2. 优先迁移 `LogcatActivity`，因为新的日志页已经直接进入它。
-3. 再迁移 `FilesActivity`、`HelpActivity`、`ProvidersActivity` 等独立旧页面。
-4. 最后做弹窗风格统一、响应式/无障碍专项和旧资源清理。
+1. 迁移 `HelpActivity`。
+2. 再迁移 `ProvidersActivity` 等独立旧页面。
+3. 最后做弹窗风格统一、响应式/无障碍专项和旧资源清理。
 
 ## 8. 协作约定
 

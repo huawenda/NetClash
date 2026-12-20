@@ -259,6 +259,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 if (isActive) _state.update { it.copy(latencyTesting = false) }
                 return@launch
             }
+            if (proxy != Proxy.NO_PROXY) {
+                awaitClashReady()
+                if (!isActive) return@launch
+                if (!_state.value.running) {
+                    _state.update { it.copy(latencyTesting = false) }
+                    return@launch
+                }
+            }
             // 手动/刷新检测连续测两轮，丢弃第一轮，展示第二轮结果
             probeAllTargets(proxy, targets)
             if (!isActive) return@launch
@@ -293,7 +301,25 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     if (isActive) _state.update { it.copy(latencyTesting = false) }
                     return@launch
                 }
-                probeAllTargets(proxy, LatencyTarget.entries)
+                // 服务启动广播早于配置加载与 TUN 挂载，等 Clash 核心就绪后再开始预热探测
+                awaitClashReady()
+                if (!isActive) return@launch
+                if (!_state.value.running) {
+                    _state.update { it.copy(latencyTesting = false) }
+                    return@launch
+                }
+                // 预热轮：服务刚启动时上游可能尚未就绪，快速不可达时静默重试，直到有目标成功
+                var warmAttempt = 0
+                while (isActive && _state.value.running) {
+                    val warm = probeAllTargets(proxy, LatencyTarget.entries)
+                    if (warm.values.any { it.failure == null }) break
+                    val fastFailure = warm.values.any {
+                        it.failure == LatencyFailure.UNREACHABLE || it.failure == LatencyFailure.FAILED
+                    }
+                    if (!fastFailure || warmAttempt >= WARMUP_MAX_ATTEMPTS) break
+                    warmAttempt++
+                    delay(WARMUP_RETRY_DELAY_MS)
+                }
                 if (!isActive) return@launch
                 if (!_state.value.running) {
                     _state.update { it.copy(latencyTesting = false) }
@@ -317,6 +343,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             } finally {
                 connectWarmupInProgress = false
             }
+        }
+    }
+
+    /** 等待配置加载完成（核心能返回分组列表），避免在 TUN/配置就绪前探测导致全部不可达。 */
+    private suspend fun awaitClashReady() {
+        repeat(CORE_READY_WAIT_RETRIES) {
+            if (!_state.value.running) return
+            val ready = runCatching {
+                withClash { queryProxyGroupNames(uiStore.proxyExcludeNotSelectable) }
+            }.isSuccess
+            if (ready) return
+            delay(CORE_READY_WAIT_INTERVAL_MS)
         }
     }
 
@@ -398,11 +436,26 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         repeat(LOCAL_PROXY_WAIT_RETRIES) {
             val host = runCatching { serviceStore.httpProxyHost }.getOrDefault("")
             val port = runCatching { serviceStore.httpProxyPort }.getOrDefault(0)
-            if (host.isNotBlank() && port in 1..65535) return host to port
+            if (host.isNotBlank() && port in 1..65535 && isLocalProxyAlive(host, port)) {
+                return host to port
+            }
             if (!_state.value.running) return null
             delay(LOCAL_PROXY_WAIT_INTERVAL_MS)
         }
         return null
+    }
+
+    /**
+     * 服务启动广播早于新监听端口写入共享存储，此时读到的可能是上一轮残留的旧端点，
+     * 必须确认端口真的可连后再使用，否则会立刻 ConnectException 导致全部不可达。
+     */
+    private suspend fun isLocalProxyAlive(host: String, port: Int): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            java.net.Socket().use { socket ->
+                socket.connect(InetSocketAddress(host, port), LOCAL_PROXY_PROBE_TIMEOUT_MS)
+            }
+            true
+        }.getOrDefault(false)
     }
 
     private suspend fun fetchTextIp(
@@ -520,10 +573,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         const val TRAFFIC_REFRESH_INTERVAL_MS = 1000L
         const val NODE_REFRESH_INTERVAL_TICKS = 3
         const val IP_TIMEOUT_MS = 6000
-        const val LOCAL_PROXY_WAIT_RETRIES = 25
+        const val LOCAL_PROXY_WAIT_RETRIES = 50
         const val LOCAL_PROXY_WAIT_INTERVAL_MS = 200L
+        const val LOCAL_PROXY_PROBE_TIMEOUT_MS = 300
         const val LATENCY_TIMEOUT_MS = 4000
         const val WARMUP_TO_FINAL_DELAY_MS = 500L
+        const val WARMUP_MAX_ATTEMPTS = 4
+        const val WARMUP_RETRY_DELAY_MS = 400L
+        const val CORE_READY_WAIT_RETRIES = 50
+        const val CORE_READY_WAIT_INTERVAL_MS = 100L
         val AUTO_TARGETS_WHEN_DISCONNECTED = listOf(
             LatencyTarget.BAIDU,
             LatencyTarget.TENCENT,

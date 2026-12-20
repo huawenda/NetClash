@@ -621,6 +621,8 @@ NetClash 对应页面：
 
 - 连接主卡下方新增「延迟检测」卡片：直接复用设置一级页样式 `SettingsSection(dividers = false)` + `HubRow`（带彩色渐变图标块）：标题行 `SectionHeader` 不带右侧按钮；页面顶部支持下拉刷新（`Modifier.pullToRefresh`），指示器使用 NetClash 材质：`surfaceFloating` 圆形底 + `accentStrong` 进度色，停在顶栏下方居中；下拉松手后刷新状态、公网出口（已连接时）与全部延迟检测，完成后收起。4 行固定顺序：百度（真实品牌图标 `ic_brand_baidu` 白标 + 品牌蓝 `#2932E1`，副标题 `www.baidu.com`）、腾讯（`ic_brand_qq` + `#12B7F5`，`www.qq.com`）、GitHub（`ic_brand_github` + `#24292F`，`github.com`）、Google（`ic_brand_google` + `#4285F4`，`www.google.com`）；行尾值 `titleSmall` 右对齐。延迟分档沿用全局 `latencyFastColor/NormalColor/SlowColor` 与阈值：≤100 ms 绿、≤300 ms 黄、>300 ms 或失败红；失败显示“超时”/“不可达”/“检测失败”，检测中显示“…”；未测显示 `-`。实现仅参考 NetScope：4 个 HTTPS 目标并行请求，只等响应头不读响应体，含 DNS/TLS；`4 s` 超时；**不依赖连接状态**：已连接时经本机 Clash HTTP 代理测试，未连接时直连测试，页面进入/刷新、连接启停、节点变化时自动测试，也可通过首页下拉刷新重新检测。
 
+- 连接主卡下方新增「网络连接」入口卡片：`SettingsSection(title = "网络连接", dividers = false)` + 单行 `HubRow`（图标 `ic_route_filled` 主色渐变图标块），标题“实时连接”`titleMedium`、副标题“查看本机所有网络连接状态”`bodyMedium`，行尾 `20 dp` `ic_chevron_right` 次要色；点击从右侧滑入全屏「实时连接」页（见 §8.5），首页外壳保留在底层不销毁。
+
 ### 8.2 代理
 
 - 模式切换、策略组选择和节点列表拆成清晰卡片。
@@ -687,6 +689,15 @@ NetClash 对应页面：
 - 网络、覆写、内核功能子页采用卡片内分组标题 + DetailRow / SwitchRow。
 - 设置值右对齐，可操作的选项使用蓝色，纯说明值使用灰色。
 - 主题切换放在独立卡片，并保留实时生效。
+
+### 8.5 实时连接（全屏子页）
+
+- 入口：首页「网络连接 / 实时连接」卡片；整页从右侧滑入（`NetClashDuration.Medium` `EmphasizedDecelerate` + fade）覆盖底部导航，返回/系统返回统一走 `BackHandler` 收起（`PressOut` `EmphasizedAccelerate`）；`LocalReducedMotion` 时降级为 80ms 淡入淡出。
+- 数据：Clash 内核 TUN 连接快照（`Clash.queryConnections()` → Go `statistic.DefaultManager`），覆盖连接开启时本机所有经 VPN 的连接；每秒轮询一次（`1000ms`）。**未连接时 Android 无公开权限/API 可枚举全机 socket（`/proc/net/*` 对普通 App 拒绝），显示空状态占位**“连接后可查看实时连接”。
+- 顶部固定区（顶部与顶栏下沿齐平：`inner.calculateTopPadding() + pageTop(0 dp)`，与首页/代理等页面一致，标题文字框到首内容约 `20 dp`；固定区底部留 `sm 8 dp` 与列表分隔）：`NetClashTextField` 风格的圆角搜索栏（`surfaceCard` 底、`48 dp` 高、`ic_search` + 占位“搜索主机 / IP / 应用 / 策略组”，匹配主机、目标 IP、端口、包名、应用名、协议、规则与策略组链）；分类筛选 `NetClashSegmentedSelector`（全部 / 直连 / 代理，`surfaceCard` 轨道 + `surfaceSelected` 胶囊 + `accentStrong` 选中字）：**直连**仅显示直连类分组卡片（`DIRECT` 与名称为 `Direct` 的策略组，含 emoji 前缀如「🎯 Direct」），**代理**显示其余策略组卡片，**全部**显示全部分组；摘要行 `bodySmall` 次要色“N 个连接 · ↑ 上传 · ↓ 下载”（随搜索/分类筛选结果变化）。
+- 列表：`LazyColumn`（`clipToBounds`，不使用 item key 以免每秒刷新时锚定跳动）；**按策略组分组**——取连接 `chains` 最外层策略组作为组键（`DIRECT` 显示“直连”、`REJECT`/`REJECT-DROP` 显示“拦截”，其余保留原名含 emoji），组内按开始时间降序（新连接在前，避免按流量排序每秒跳动），组间按组名升序（顺序稳定，卡片不跳动）。每组一个不可折叠的 `SettingsSection(dividers = false)`，标题右侧显示连接数（`labelMedium` 次要色），组内行之间 `SettingDivider(startPadding = 62 dp)`。
+- 连接行（`heightIn(min = 60 dp)`，左右 `18 dp`，上下 `8 dp`）：左侧 `32 dp` 应用图标（`PackageManager` 解析 `uid`/包名，`foreground()` 自适应图标转 `ImageBitmap`，解析中或失败回退 `surfaceSelected` 圆角块 + `ic_route_outlined`）；中间两行：首行“主机或目标 IP:端口”`titleMedium` 单行省略 + 行尾持续时间 `bodySmall` 次要色（`<60s` 显示 `12s`，`<1h` 显示 `1m 05s`，否则 `1h 02m`），次行“应用名 · TCP/UDP · 最终出口节点（取 `chains` 首项，去 emoji；出口为 `DIRECT` 或单段链路的直连连接不显示）”`bodyMedium` 次要色单行省略；右侧两行右对齐流量 `bodySmall`：`↑ 上传` 次要色、`↓ 下载` 主色文字色。
+- 空状态：56dp 圆形 `surfaceCard` 图标 + 标题 `titleMedium` + 说明 `bodyMedium` 次要色，居中显示；未连接、无活跃连接、搜索/筛选无结果分别使用独立文案。列表首末以 8dp/底部留白与固定区分隔，滚动内容裁切在列表边缘内。
 
 ## 9. 可访问性与适配
 

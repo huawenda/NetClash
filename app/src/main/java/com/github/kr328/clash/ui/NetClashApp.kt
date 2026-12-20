@@ -1,6 +1,7 @@
 package com.github.kr328.clash.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -71,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import com.github.kr328.clash.design.model.DarkMode
 import com.github.kr328.clash.ui.components.FloatingSurface
+import com.github.kr328.clash.ui.connections.ConnectionsRoute
 import com.github.kr328.clash.ui.home.HomeRoute
 import com.github.kr328.clash.ui.profiles.ProfilesRoute
 import com.github.kr328.clash.ui.proxy.ProxyRoute
@@ -94,6 +96,8 @@ import kotlinx.coroutines.launch
 fun NetClashApp(onDarkModeChange: (DarkMode) -> Unit = {}) {
     var current by rememberSaveable { mutableStateOf(Destination.Home) }
     var scrollToTopTick by remember { mutableIntStateOf(0) }
+    var connectionsOpen by rememberSaveable { mutableStateOf(false) }
+    val reducedMotion = LocalReducedMotion.current
     val haptics = rememberHaptics()
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
     val compact = !windowSizeClass.isWidthAtLeastBreakpoint(
@@ -136,7 +140,11 @@ fun NetClashApp(onDarkModeChange: (DarkMode) -> Unit = {}) {
                             .fillMaxSize()
                             .navigationBarsPadding(),
                     ) {
-                        ScreenHost(current, onDarkModeChange)
+                        ScreenHost(
+                            current = current,
+                            onDarkModeChange = onDarkModeChange,
+                            onOpenConnections = { connectionsOpen = true },
+                        )
                     }
                     BottomNavigationScrim(
                         modifier = Modifier.align(Alignment.BottomCenter),
@@ -208,9 +216,42 @@ fun NetClashApp(onDarkModeChange: (DarkMode) -> Unit = {}) {
                             .fillMaxSize()
                             .navigationBarsPadding(),
                     ) {
-                        ScreenHost(current, onDarkModeChange)
+                        ScreenHost(
+                            current = current,
+                            onDarkModeChange = onDarkModeChange,
+                            onOpenConnections = { connectionsOpen = true },
+                        )
                     }
                 }
+            }
+
+            AnimatedVisibility(
+                visible = connectionsOpen,
+                enter = if (reducedMotion) {
+                    fadeIn(tween(80))
+                } else {
+                    slideInHorizontally(
+                        animationSpec = tween(
+                            NetClashDuration.Medium,
+                            easing = NetClashEasing.EmphasizedDecelerate,
+                        ),
+                        initialOffsetX = { width -> width / 5 },
+                    ) + fadeIn(tween(NetClashDuration.Medium, easing = NetClashEasing.Standard))
+                },
+                exit = if (reducedMotion) {
+                    fadeOut(tween(80))
+                } else {
+                    slideOutHorizontally(
+                        animationSpec = tween(
+                            NetClashDuration.PressOut,
+                            easing = NetClashEasing.EmphasizedAccelerate,
+                        ),
+                        targetOffsetX = { width -> width / 5 },
+                    ) + fadeOut(tween(NetClashDuration.PressOut, easing = NetClashEasing.Standard))
+                },
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                ConnectionsRoute(onBack = { connectionsOpen = false })
             }
         }
     }
@@ -475,7 +516,11 @@ private fun FloatingNavigationBar(
 }
 
 @Composable
-private fun ScreenHost(current: Destination, onDarkModeChange: (DarkMode) -> Unit) {
+private fun ScreenHost(
+    current: Destination,
+    onDarkModeChange: (DarkMode) -> Unit,
+    onOpenConnections: () -> Unit,
+) {
     val holder = rememberSaveableStateHolder()
     val reduced = LocalReducedMotion.current
 
@@ -506,15 +551,19 @@ private fun ScreenHost(current: Destination, onDarkModeChange: (DarkMode) -> Uni
         label = "tabContent",
     ) { destination ->
         holder.SaveableStateProvider(destination.name) {
-            ScreenFor(destination, onDarkModeChange)
+            ScreenFor(destination, onDarkModeChange, onOpenConnections)
         }
     }
 }
 
 @Composable
-private fun ScreenFor(destination: Destination, onDarkModeChange: (DarkMode) -> Unit) {
+private fun ScreenFor(
+    destination: Destination,
+    onDarkModeChange: (DarkMode) -> Unit,
+    onOpenConnections: () -> Unit,
+) {
     when (destination) {
-        Destination.Home -> HomeRoute()
+        Destination.Home -> HomeRoute(onOpenConnections = onOpenConnections)
         Destination.Proxy -> ProxyRoute()
         Destination.Profiles -> ProfilesRoute()
         Destination.Settings -> SettingsRoute(onDarkModeChange = onDarkModeChange)

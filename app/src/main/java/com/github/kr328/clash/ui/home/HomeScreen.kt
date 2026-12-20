@@ -105,6 +105,7 @@ import kotlin.math.sin
 @Composable
 fun HomeRoute(
     modifier: Modifier = Modifier,
+    onOpenConnections: () -> Unit = {},
     viewModel: HomeViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -136,6 +137,7 @@ fun HomeRoute(
         snackbarHostState = snackbarHostState,
         onToggle = viewModel::toggleConnection,
         onOpenPublicEgress = { showPublicEgress = true },
+        onOpenConnections = onOpenConnections,
         onRefresh = viewModel::refreshFromPull,
         modifier = modifier,
     )
@@ -157,6 +159,7 @@ fun HomeScreen(
     onOpenPublicEgress: () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenConnections: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
     val scrollToTopTick = LocalScrollToTopTick.current
@@ -212,6 +215,7 @@ fun HomeScreen(
                     onOpenPublicEgress = onOpenPublicEgress,
                 )
                 LatencyCard(state = state)
+                ConnectionsEntryCard(onClick = onOpenConnections)
             }
 
             PullToRefreshDefaults.Indicator(
@@ -257,6 +261,36 @@ private fun rememberConnectionOrbitRotation(running: Boolean): State<Float>? {
         )
     } else {
         null
+    }
+}
+
+@Composable
+private fun ConnectionsEntryCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = NetClashPalette.current
+
+    SettingsSection(
+        title = stringResource(R.string.home_section_connections),
+        dividers = false,
+        modifier = modifier,
+    ) {
+        HubRow(
+            title = stringResource(R.string.home_connections_entry_title),
+            subtitle = stringResource(R.string.home_connections_entry_summary),
+            iconRes = R.drawable.ic_route_filled,
+            iconColor = palette.accent,
+            onClick = onClick,
+            trailing = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = palette.textSecondary,
+                )
+            },
+        )
     }
 }
 

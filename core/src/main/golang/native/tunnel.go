@@ -37,6 +37,17 @@ func queryTotal(upload, download *C.uint64_t) {
 	*download = C.uint64_t(down)
 }
 
+//export queryConnections
+func queryConnections() *C.char {
+	response := &struct {
+		Connections []tunnel.ConnectionItem `json:"connections"`
+	}{
+		Connections: tunnel.QueryConnections(),
+	}
+
+	return marshalJson(response)
+}
+
 //export queryGroupNames
 func queryGroupNames(excludeNotSelectable C.int) *C.char {
 	return marshalJson(tunnel.QueryProxyGroupNames(excludeNotSelectable != 0))

@@ -50,6 +50,15 @@ object Clash {
         return Bridge.nativeQueryTrafficTotal()
     }
 
+    fun queryConnections(): List<ConnectionInfo> {
+        val json = Bridge.nativeQueryConnections() ?: return emptyList()
+
+        return Json { ignoreUnknownKeys = true }.decodeFromString(
+            ConnectionSnapshot.serializer(),
+            json
+        ).connections
+    }
+
     fun notifyDnsChanged(dns: List<String>) {
         Bridge.nativeNotifyDnsChanged(dns.toSet().joinToString(separator = ","))
     }

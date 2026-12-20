@@ -6,6 +6,8 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -99,6 +101,7 @@ import com.github.kr328.clash.ui.components.NetClashDropdownMenuItem
 import com.github.kr328.clash.ui.components.SectionHeader
 import com.github.kr328.clash.ui.components.SettingDivider
 import com.github.kr328.clash.ui.theme.LocalIsDarkTheme
+import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
@@ -601,6 +604,11 @@ private fun ProfileUsageBar(
     fillColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = tween(240, easing = NetClashEasing.Standard),
+        label = "profileUsageProgress",
+    )
     Canvas(modifier = modifier.height(5.dp)) {
         val radius = size.height / 2f
         drawRoundRect(
@@ -608,7 +616,7 @@ private fun ProfileUsageBar(
             size = Size(size.width, size.height),
             cornerRadius = CornerRadius(radius, radius),
         )
-        val fillWidth = size.width * progress.coerceIn(0f, 1f)
+        val fillWidth = size.width * animatedProgress
         if (fillWidth > 0f) {
             drawRoundRect(
                 color = fillColor,
@@ -974,12 +982,17 @@ private fun ImportActionTile(
             lerp(palette.accent, Color.Black, 0.20f),
         ),
     )
+    val enabledAlpha by animateFloatAsState(
+        targetValue = if (enabled) 1f else 0.38f,
+        animationSpec = tween(150, easing = NetClashEasing.Standard),
+        label = "importTileEnabledAlpha",
+    )
 
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .background(palette.surfaceCanvas)
-            .alpha(if (enabled) 1f else 0.38f)
+            .alpha(enabledAlpha)
             .clickable(
                 enabled = enabled,
                 role = Role.Button,

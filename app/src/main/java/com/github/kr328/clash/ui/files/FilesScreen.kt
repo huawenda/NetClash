@@ -76,6 +76,9 @@ import com.github.kr328.clash.ui.components.NetClashFormDialog
 import com.github.kr328.clash.ui.components.NetClashTextField
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
+import com.github.kr328.clash.ui.components.motion.NetClashContentSwap
+import com.github.kr328.clash.ui.components.motion.NetClashFadeVisibility
+import com.github.kr328.clash.ui.components.motion.netClashAnimateItem
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
@@ -195,6 +198,11 @@ fun FilesRoute(
     )
 }
 
+private data class FileDirKey(
+    val depth: Int,
+    val path: String,
+)
+
 @Composable
 fun FilesScreen(
     state: FilesUiState,
@@ -254,49 +262,68 @@ fun FilesScreen(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
-            when {
-                state.loading && state.files.isEmpty() -> FilesLoadingState()
+            val dirKey = FileDirKey(
+                depth = state.stack.size,
+                path = state.stack.lastOrNull()?.id ?: "root",
+            )
+            NetClashContentSwap(
+                targetState = dirKey,
+                modifier = Modifier.fillMaxSize(),
+                enterMillis = 200,
+                exitMillis = 140,
+                label = "fileDirSwap",
+                directionProvider = { initial, target ->
+                    target.depth.compareTo(initial.depth)
+                },
+            ) { key ->
+                when {
+                    state.loading && state.files.isEmpty() -> FilesLoadingState()
 
-                state.files.isEmpty() -> EmptyFilesState(
-                    modifier = Modifier.padding(top = inner.calculateTopPadding()),
-                )
+                    state.files.isEmpty() -> EmptyFilesState(
+                        modifier = Modifier.padding(top = inner.calculateTopPadding()),
+                    )
 
-                else -> LazyColumn(
-                    modifier = Modifier
-                        .widthIn(max = NetClashSpacing.contentMaxWidth)
-                        .fillMaxWidth(),
-                    contentPadding = PaddingValues(
-                        start = NetClashSpacing.pageHorizontal,
-                        end = NetClashSpacing.pageHorizontal,
-                        top = inner.calculateTopPadding() + NetClashSpacing.pageTop,
-                        bottom = NetClashSpacing.pageBottom,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(NetClashSpacing.sm),
-                ) {
-                    items(
-                        items = state.files,
-                        key = { it.id },
-                    ) { file ->
-                        FileRowCard(
-                            file = file,
-                            now = state.now,
-                            atBaseDir = atBaseDir,
-                            configurationEditable = state.configurationEditable,
-                            enabled = !state.busy,
-                            onOpen = { onOpen(file) },
-                            onImport = { onImportInto(file) },
-                            onExport = { onExport(file) },
-                            onRename = { onRename(file) },
-                            onDelete = { deleteTarget = file },
-                        )
+                    else -> LazyColumn(
+                        modifier = Modifier
+                            .widthIn(max = NetClashSpacing.contentMaxWidth)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(
+                            start = NetClashSpacing.pageHorizontal,
+                            end = NetClashSpacing.pageHorizontal,
+                            top = inner.calculateTopPadding() + NetClashSpacing.pageTop,
+                            bottom = NetClashSpacing.pageBottom,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(NetClashSpacing.sm),
+                    ) {
+                        items(
+                            items = state.files,
+                            key = { it.id },
+                        ) { file ->
+                            FileRowCard(
+                                file = file,
+                                now = state.now,
+                                atBaseDir = atBaseDir,
+                                configurationEditable = state.configurationEditable,
+                                enabled = !state.busy,
+                                onOpen = { onOpen(file) },
+                                onImport = { onImportInto(file) },
+                                onExport = { onExport(file) },
+                                onRename = { onRename(file) },
+                                onDelete = { deleteTarget = file },
+                                modifier = netClashAnimateItem(),
+                            )
+                        }
                     }
                 }
             }
 
-            if (state.busy && !state.loading) {
+            NetClashFadeVisibility(
+                visible = state.busy && !state.loading,
+                modifier = Modifier.align(Alignment.TopCenter),
+                label = "filesBusyBar",
+            ) {
                 LinearProgressIndicator(
                     modifier = Modifier
-                        .align(Alignment.TopCenter)
                         .padding(top = inner.calculateTopPadding())
                         .fillMaxWidth(),
                     color = palette.accent,

@@ -58,6 +58,8 @@ import com.github.kr328.clash.design.model.LogFile
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
 import com.github.kr328.clash.ui.components.NetClashConfirmDialog
+import com.github.kr328.clash.ui.components.motion.NetClashContentSwap
+import com.github.kr328.clash.ui.components.motion.NetClashFadeVisibility
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
@@ -208,41 +210,58 @@ fun LogcatScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                when {
-                    state.loading -> LogcatLoadingState()
+                val contentKey = when {
+                    state.loading -> 0
+                    state.messages.isEmpty() -> 1
+                    else -> 2
+                }
+                NetClashContentSwap(
+                    targetState = contentKey,
+                    modifier = Modifier.fillMaxSize(),
+                    enterMillis = 160,
+                    exitMillis = 140,
+                    label = "logcatContentState",
+                ) { key ->
+                    when (key) {
+                        0 -> LogcatLoadingState()
 
-                    state.messages.isEmpty() -> EmptyLogcatState(
-                        modifier = Modifier.padding(top = inner.calculateTopPadding()),
-                    )
+                        1 -> EmptyLogcatState(
+                            modifier = Modifier.padding(top = inner.calculateTopPadding()),
+                        )
 
-                    else -> LazyColumn(
-                        state = listState,
-                        modifier = Modifier
-                            .widthIn(max = NetClashSpacing.contentMaxWidth)
-                            .fillMaxWidth(),
-                        contentPadding = PaddingValues(
-                            start = NetClashSpacing.pageHorizontal,
-                            end = NetClashSpacing.pageHorizontal,
-                            top = inner.calculateTopPadding() + NetClashSpacing.pageTop,
-                            bottom = NetClashSpacing.pageBottom,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(NetClashSpacing.sm),
-                    ) {
-                        items(
-                            items = state.messages,
-                            key = { it.id },
-                        ) { entry ->
-                            LogMessageCard(
-                                message = entry.message,
-                                onCopy = { onCopyMessage(entry.message) },
-                            )
+                        else -> LazyColumn(
+                            state = listState,
+                            modifier = Modifier
+                                .widthIn(max = NetClashSpacing.contentMaxWidth)
+                                .fillMaxWidth(),
+                            contentPadding = PaddingValues(
+                                start = NetClashSpacing.pageHorizontal,
+                                end = NetClashSpacing.pageHorizontal,
+                                top = inner.calculateTopPadding() + NetClashSpacing.pageTop,
+                                bottom = NetClashSpacing.pageBottom,
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(NetClashSpacing.sm),
+                        ) {
+                            items(
+                                items = state.messages,
+                                key = { it.id },
+                            ) { entry ->
+                                LogMessageCard(
+                                    message = entry.message,
+                                    onCopy = { onCopyMessage(entry.message) },
+                                )
+                            }
                         }
                     }
                 }
             }
         }
 
-        if (state.exporting) {
+        NetClashFadeVisibility(
+            visible = state.exporting,
+            modifier = Modifier.fillMaxSize(),
+            label = "logcatExportOverlay",
+        ) {
             ExportProgressOverlay(progress = state.exportProgress)
         }
     }

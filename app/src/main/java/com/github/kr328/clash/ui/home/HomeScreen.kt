@@ -4,6 +4,7 @@ import android.app.Activity
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -88,6 +89,9 @@ import com.github.kr328.clash.ui.components.SettingsSection
 import com.github.kr328.clash.ui.theme.LATENCY_FAST_MS
 import com.github.kr328.clash.ui.theme.LATENCY_SLOW_MS
 import com.github.kr328.clash.ui.theme.LocalIsDarkTheme
+import com.github.kr328.clash.ui.theme.LocalReducedMotion
+import com.github.kr328.clash.ui.theme.NetClashDuration
+import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
@@ -157,7 +161,13 @@ fun HomeScreen(
     val scrollToTopTick = LocalScrollToTopTick.current
     LaunchedEffect(scrollToTopTick) {
         if (scrollToTopTick > 0) {
-            scrollState.animateScrollTo(0)
+            scrollState.animateScrollTo(
+                0,
+                animationSpec = tween(
+                    NetClashDuration.ScrollToTop,
+                    easing = NetClashEasing.Standard,
+                ),
+            )
         }
     }
     val palette = NetClashPalette.current
@@ -224,6 +234,28 @@ fun HomeScreen(
                     ),
             )
         }
+    }
+}
+
+@Composable
+private fun rememberConnectionOrbitRotation(running: Boolean): State<Float>? {
+    val reducedMotion = LocalReducedMotion.current
+    return if (running && !reducedMotion) {
+        val transition = rememberInfiniteTransition(label = "connectionOrbit")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = 5000,
+                    easing = LinearEasing,
+                ),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "connectionOrbitAngle",
+        )
+    } else {
+        null
     }
 }
 
@@ -346,33 +378,7 @@ private fun ConnectionCard(
     }
     val actionBackground: Brush = if (running) SolidColor(Color.White) else accentBrush
     val actionContentColor = if (running) Color(0xFF1275D6) else Color.White
-    val context = LocalContext.current
-    val animationsEnabled = remember(context) {
-        runCatching {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f,
-            ) > 0f
-        }.getOrDefault(true)
-    }
-    val orbitRotation: State<Float>? = if (running && animationsEnabled) {
-        val transition = rememberInfiniteTransition(label = "connectionOrbit")
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    durationMillis = 5000,
-                    easing = LinearEasing,
-                ),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "connectionOrbitAngle",
-        )
-    } else {
-        null
-    }
+    val orbitRotation = rememberConnectionOrbitRotation(running)
 
     Box(
         modifier = modifier
@@ -688,16 +694,20 @@ private fun LatencyCard(
                 result.latencyMs != null -> "${result.latencyMs} ms"
                 else -> stringResource(R.string.home_value_unavailable)
             }
-            val valueColor = when {
-                state.latencyTesting || result == null ->
-                    palette.textSecondary
-                result.failure != null -> latencySlowColor()
-                result.latencyMs != null && result.latencyMs <= LATENCY_FAST_MS ->
-                    latencyFastColor()
-                result.latencyMs != null && result.latencyMs <= LATENCY_SLOW_MS ->
-                    latencyNormalColor()
-                else -> latencySlowColor()
-            }
+            val valueColor by animateColorAsState(
+                targetValue = when {
+                    state.latencyTesting || result == null ->
+                        palette.textSecondary
+                    result.failure != null -> latencySlowColor()
+                    result.latencyMs != null && result.latencyMs <= LATENCY_FAST_MS ->
+                        latencyFastColor()
+                    result.latencyMs != null && result.latencyMs <= LATENCY_SLOW_MS ->
+                        latencyNormalColor()
+                    else -> latencySlowColor()
+                },
+                animationSpec = tween(150, easing = NetClashEasing.Standard),
+                label = "latencyValueColor",
+            )
             val (iconRes, iconColor) = latencyTargetStyle(target)
             HubRow(
                 title = stringResource(target.labelRes),

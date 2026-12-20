@@ -752,4 +752,20 @@ adb shell dumpsys gfxinfo com.netscope.clash
 
 ## 12. 实施状态
 
-> 本文档当前为**方案待评审（v1.1 已按 2026-12-20 最新代码复审）**；尚未实施任何动效代码。评审通过后从“阶段 0”开始，每阶段完成停下给用户验收。
+> 本文档当前为**v1.1 方案 + 阶段 0–5 实施**（2026-12-20，阶段 6 暂缓）。已打包安装供验收，未提交。
+
+### 已完成（2026-12-20）
+
+| 阶段 | 已落地内容 | 备注 |
+| --- | --- | --- |
+| 0 | `Motion.kt` 新增 `NetClashDuration` / `NetClashEasing` / tween 助手 / `LocalReducedMotion`；`Theme.kt` 读取并监听 `ANIMATOR_DURATION_SCALE` 提供 `LocalReducedMotion`；显式添加 `androidx.compose.animation` 依赖；新增 `components/motion/`：按压缩放、内容切换、展开/淡入可见性、列表 `animateItem`、分段滑动选择器 | 无视觉变化部分已并入后续阶段 |
+| 1（基本完成） | `NetClashSwitch` 滑块改用 `fastSpatialSpec`、禁用 alpha 过渡；`NetClashTopBar` 返回/操作按压缩放、加载态与标题 `Crossfade`、禁用色过渡；`NetClashTextField` 下划线/标签颜色过渡；下拉菜单项选中底色/文字色 150ms 过渡；`NetClashBottomSheet` 补齐退场；`NetClashBusyDialog` 入场缩放淡入 + 文案 `Crossfade`；`NetClashSnackbarHost` 入场淡入上移；普通弹窗经 `NetClashDialogController` 延迟 140ms 关闭，补齐完整退场（遮罩淡出 + 卡片缩小淡出），所有按钮/选项/操作行/确认/取消/返回/点遮罩均播放退场；文件页忙碌条淡入淡出 | 其余页面 `LinearProgressIndicator` 覆盖模式暂未统一；Snackbar 退场仍瞬时 |
+| 2 | `NetClashApp` 使用 `rememberSaveableStateHolder` 保留四个 Tab 状态；Tab 切换接入 `AnimatedContent`（方向位移 + 淡入 200/140ms，减少动效时 80ms 淡入）；修复按未选中 Tab 时缩放当前胶囊的问题；导航图标 `Crossfade 120ms`；首页回顶 `tween(280, Standard)` | 宽屏 Rail 保持 M3 自带动画；RTL 位移镜像已按 `LocalLayoutDirection` 处理（Tab 位移仍需实机确认） |
+| 3（部分） | 首页：轨道公转接入 `LocalReducedMotion`（系统动画缩放变化可即时停转并隐藏拖尾）；延迟结果颜色 150ms 过渡；公网出口抽屉经 `NetClashBottomSheet` 获得完整进出场。代理页：`ModeSelector` 改用 `NetClashSegmentedSelector`；策略组箭头旋转；列表/网格切换交叉淡出；选中/徽标颜色过渡；排序 `animateItem`；底部 16dp 局部渐隐；视图切换图标 `Crossfade`；初始加载完成后内容区淡入 160ms。配置/外部资源/文件/分应用页已补切换动效 | 首页两套渐变底/信息条整体配色过渡、下拉指示器校对尚未做 |
+| 4（完成） | 配置页用量条 240ms；分应用搜索栏展开/收起、应用图标 `Crossfade 140ms`、排序重排 `animateItem`（仅无搜索词时启用，保证输入跟手）；外部资源更新按钮 ↔ 进度圈 `Crossfade`，加载/空/列表状态 `NetClashContentSwap` 160ms；文件页忙碌条淡入淡出，目录切换按栈深度方向过渡 + 文件项 `animateItem`；日志列表与实时日志状态切换 + 导出遮罩淡入淡出；代理页初始加载内容淡入 160ms | 实时日志“回到底部”胶囊（P2 可选）与文件重命名错误文案展开动画未做 |
+| 5（完成） | 新建配置 `CreatingOverlay` 与配置属性 `ProcessingOverlay` 常驻 `NetClashFadeVisibility` 包裹（完整淡出退场），内层入场缩放 + 文案 `Crossfade 120ms`；`HubRow` / `SwitchRow` / 配置导入瓦片禁用 alpha 过渡；异常页加载/空/日志内容 `NetClashContentSwap 160ms`；主题切换：`ComposeMainActivity` 在手动切换 `onDarkModeChange` 前捕获根视图 1/2 降采样快照，系统主题变化时在 `onConfigurationChanged` 捕获旧画面，新主题渲染后覆盖快照 `alpha 1→0`（200ms `Standard`）并释放；动画缩放为 0 时跳过快照 | 无 |
+
+### 待继续
+
+- 阶段 5 已完成。
+- 阶段 6：按要求暂缓，后续再做 `animator_duration_scale = 0` 全量走查、RTL/大字体深色宽屏专项与性能采样；完成后更新 `ui-migration-progress.md`。

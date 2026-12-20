@@ -1,8 +1,16 @@
 package com.github.kr328.clash.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -40,6 +48,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +76,9 @@ import com.github.kr328.clash.ui.profiles.ProfilesRoute
 import com.github.kr328.clash.ui.proxy.ProxyRoute
 import com.github.kr328.clash.ui.settings.SettingsRoute
 import com.github.kr328.clash.ui.theme.LocalIsDarkTheme
+import com.github.kr328.clash.ui.theme.LocalReducedMotion
+import com.github.kr328.clash.ui.theme.NetClashDuration
+import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashMotion
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashSpacing
@@ -124,7 +136,7 @@ fun NetClashApp(onDarkModeChange: (DarkMode) -> Unit = {}) {
                             .fillMaxSize()
                             .navigationBarsPadding(),
                     ) {
-                        ScreenFor(current, onDarkModeChange)
+                        ScreenHost(current, onDarkModeChange)
                     }
                     BottomNavigationScrim(
                         modifier = Modifier.align(Alignment.BottomCenter),
@@ -196,7 +208,7 @@ fun NetClashApp(onDarkModeChange: (DarkMode) -> Unit = {}) {
                             .fillMaxSize()
                             .navigationBarsPadding(),
                     ) {
-                        ScreenFor(current, onDarkModeChange)
+                        ScreenHost(current, onDarkModeChange)
                     }
                 }
             }
@@ -251,7 +263,7 @@ private fun FloatingNavigationBar(
         alpha = if (isDark) 0.26f else 0.18f,
     )
     val indicatorColor by animateColorAsState(
-        targetValue = if (pressedDestination != null) {
+        targetValue = if (pressedDestination == current) {
             pressedIndicatorColor
         } else {
             restingIndicatorColor
@@ -260,7 +272,7 @@ private fun FloatingNavigationBar(
         label = "floatingNavIndicatorColor",
     )
     val indicatorScale by animateFloatAsState(
-        targetValue = if (pressedDestination != null) 0.92f else 1f,
+        targetValue = if (pressedDestination == current) 0.92f else 1f,
         animationSpec = NetClashMotion.fastSpatialSpec(),
         label = "floatingNavIndicatorScale",
     )
@@ -430,14 +442,23 @@ private fun FloatingNavigationBar(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Icon(
-                            painter = painterResource(
-                                if (selected) destination.selectedIconRes else destination.iconRes,
+                        Crossfade(
+                            targetState = selected,
+                            animationSpec = tween(
+                                NetClashDuration.Micro,
+                                easing = NetClashEasing.Standard,
                             ),
-                            contentDescription = null,
-                            modifier = Modifier.size(NetClashSpacing.floatingNavIconSize),
-                            tint = contentColor,
-                        )
+                            label = "floatingNavIcon",
+                        ) { isSelected ->
+                            Icon(
+                                painter = painterResource(
+                                    if (isSelected) destination.selectedIconRes else destination.iconRes,
+                                ),
+                                contentDescription = null,
+                                modifier = Modifier.size(NetClashSpacing.floatingNavIconSize),
+                                tint = contentColor,
+                            )
+                        }
                         Spacer(Modifier.height(NetClashSpacing.xs))
                         Text(
                             text = labels.getValue(destination),
@@ -449,6 +470,43 @@ private fun FloatingNavigationBar(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ScreenHost(current: Destination, onDarkModeChange: (DarkMode) -> Unit) {
+    val holder = rememberSaveableStateHolder()
+    val reduced = LocalReducedMotion.current
+
+    AnimatedContent(
+        targetState = current,
+        transitionSpec = {
+            if (reduced) {
+                fadeIn(tween(80)) togetherWith fadeOut(tween(80))
+            } else {
+                val direction = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                val enter = slideInHorizontally(
+                    animationSpec = tween(
+                        NetClashDuration.Medium,
+                        easing = NetClashEasing.EmphasizedDecelerate,
+                    ),
+                    initialOffsetX = { width -> direction * width / 8 },
+                ) + fadeIn(tween(NetClashDuration.Medium, easing = NetClashEasing.Standard))
+                val exit = slideOutHorizontally(
+                    animationSpec = tween(
+                        NetClashDuration.PressOut,
+                        easing = NetClashEasing.EmphasizedAccelerate,
+                    ),
+                    targetOffsetX = { width -> -direction * width / 10 },
+                ) + fadeOut(tween(NetClashDuration.PressOut, easing = NetClashEasing.Standard))
+                enter togetherWith exit
+            }
+        },
+        label = "tabContent",
+    ) { destination ->
+        holder.SaveableStateProvider(destination.name) {
+            ScreenFor(destination, onDarkModeChange)
         }
     }
 }

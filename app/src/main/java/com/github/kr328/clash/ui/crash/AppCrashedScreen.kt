@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import com.github.kr328.clash.ui.components.motion.NetClashContentSwap
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -94,84 +95,97 @@ fun AppCrashedScreen(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
-            when {
-                logs == null -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = palette.accent,
-                            strokeWidth = 2.dp,
-                        )
-                        Text(
-                            text = stringResource(R.string.app_crashed_loading),
-                            modifier = Modifier.padding(top = NetClashSpacing.md),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = palette.textSecondary,
-                        )
-                    }
-                }
-
-                logs.isBlank() -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(
-                                top = inner.calculateTopPadding(),
-                                start = NetClashSpacing.pageHorizontal,
-                                end = NetClashSpacing.pageHorizontal,
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.app_crashed_empty),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = palette.textPrimary,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
-
-                else -> {
-                    Column(
-                        modifier = Modifier
-                            .widthIn(max = NetClashSpacing.contentMaxWidth)
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .padding(
-                                start = NetClashSpacing.pageHorizontal,
-                                end = NetClashSpacing.pageHorizontal,
-                                top = inner.calculateTopPadding() + NetClashSpacing.pageTop,
-                                bottom = NetClashSpacing.pageBottom,
-                            ),
-                    ) {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = NetClashShapeTokens.card,
-                            colors = CardDefaults.cardColors(
-                                containerColor = palette.surfaceCard,
-                                contentColor = palette.textPrimary,
-                            ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            val contentKey = when {
+                logs == null -> 0
+                logs.isBlank() -> 1
+                else -> 2
+            }
+            NetClashContentSwap(
+                targetState = contentKey,
+                modifier = Modifier.fillMaxSize(),
+                enterMillis = 160,
+                exitMillis = 140,
+                label = "crashContentState",
+            ) { key ->
+                when (key) {
+                    0 -> {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
                         ) {
-                            SelectionContainer {
-                                Text(
-                                    text = logs,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(
-                                            horizontal = NetClashSpacing.cardPadding,
-                                            vertical = NetClashSpacing.lg,
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = palette.accent,
+                                strokeWidth = 2.dp,
+                            )
+                            Text(
+                                text = stringResource(R.string.app_crashed_loading),
+                                modifier = Modifier.padding(top = NetClashSpacing.md),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = palette.textSecondary,
+                            )
+                        }
+                    }
+
+                    1 -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(
+                                    top = inner.calculateTopPadding(),
+                                    start = NetClashSpacing.pageHorizontal,
+                                    end = NetClashSpacing.pageHorizontal,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.app_crashed_empty),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = palette.textPrimary,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+
+                    else -> {
+                        Column(
+                            modifier = Modifier
+                                .widthIn(max = NetClashSpacing.contentMaxWidth)
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .padding(
+                                    start = NetClashSpacing.pageHorizontal,
+                                    end = NetClashSpacing.pageHorizontal,
+                                    top = inner.calculateTopPadding() + NetClashSpacing.pageTop,
+                                    bottom = NetClashSpacing.pageBottom,
+                                ),
+                        ) {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = NetClashShapeTokens.card,
+                                colors = CardDefaults.cardColors(
+                                    containerColor = palette.surfaceCard,
+                                    contentColor = palette.textPrimary,
+                                ),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                            ) {
+                                SelectionContainer {
+                                    Text(
+                                        text = logs ?: "",
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(
+                                                horizontal = NetClashSpacing.cardPadding,
+                                                vertical = NetClashSpacing.lg,
+                                            ),
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = FontFamily.Monospace,
+                                            lineHeight = 20.sp,
                                         ),
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = FontFamily.Monospace,
-                                        lineHeight = 20.sp,
-                                    ),
-                                    color = palette.textPrimary,
-                                )
+                                        color = palette.textPrimary,
+                                    )
+                                }
                             }
                         }
                     }

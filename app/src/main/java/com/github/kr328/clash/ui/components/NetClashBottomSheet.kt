@@ -3,7 +3,9 @@ package com.github.kr328.clash.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -42,8 +44,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.github.kr328.clash.ui.theme.LocalIsDarkTheme
+import com.github.kr328.clash.ui.theme.NetClashDuration
+import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashSpacing
+import kotlinx.coroutines.delay
 
 /**
  * NetClash 底部抽屉：同弹窗体系的遮罩与材质，从屏幕底部滑入。
@@ -59,12 +64,25 @@ internal fun NetClashBottomSheet(
     val isDark = LocalIsDarkTheme.current
     val view = LocalView.current
     var visible by remember { mutableStateOf(false) }
+    var dismissing by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         visible = true
     }
+    LaunchedEffect(visible) {
+        if (!visible) {
+            delay(NetClashDuration.PressOut.toLong())
+            onDismissRequest()
+        }
+    }
+    val requestDismiss = {
+        if (!dismissing) {
+            dismissing = true
+            visible = false
+        }
+    }
 
     Dialog(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = requestDismiss,
         properties = DialogProperties(
             dismissOnBackPress = true,
             dismissOnClickOutside = false,
@@ -78,7 +96,8 @@ internal fun NetClashBottomSheet(
         Box(modifier = Modifier.fillMaxSize()) {
             AnimatedVisibility(
                 visible = visible,
-                enter = fadeIn(tween(180)),
+                enter = fadeIn(tween(180, easing = NetClashEasing.Standard)),
+                exit = fadeOut(tween(140, easing = NetClashEasing.Standard)),
             ) {
                 Box(
                     modifier = Modifier
@@ -86,8 +105,8 @@ internal fun NetClashBottomSheet(
                         .background(
                             Color.Black.copy(alpha = if (isDark) 0.56f else 0.42f),
                         )
-                        .pointerInput(onDismissRequest) {
-                            detectTapGestures(onTap = { onDismissRequest() })
+                        .pointerInput(Unit) {
+                            detectTapGestures(onTap = { requestDismiss() })
                         },
                 )
             }
@@ -95,9 +114,13 @@ internal fun NetClashBottomSheet(
                 visible = visible,
                 modifier = Modifier.align(Alignment.BottomCenter),
                 enter = slideInVertically(
-                    animationSpec = tween(220),
+                    animationSpec = tween(220, easing = NetClashEasing.EmphasizedDecelerate),
                     initialOffsetY = { it },
-                ) + fadeIn(tween(160)),
+                ) + fadeIn(tween(160, easing = NetClashEasing.Standard)),
+                exit = slideOutVertically(
+                    animationSpec = tween(140, easing = NetClashEasing.EmphasizedAccelerate),
+                    targetOffsetY = { it },
+                ) + fadeOut(tween(120, easing = NetClashEasing.Standard)),
             ) {
                 Card(
                     modifier = modifier

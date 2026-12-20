@@ -1,5 +1,7 @@
 package com.github.kr328.clash.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,6 +22,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.ui.theme.LocalIsDarkTheme
+import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
@@ -98,20 +102,27 @@ internal fun NetClashDropdownMenuItem(
     leadingSlotAlignment: Alignment = Alignment.Center,
 ) {
     val palette = NetClashPalette.current
-    val contentColor = when {
-        !enabled -> palette.textPrimary.copy(alpha = 0.38f)
-        selected -> palette.accentStrong
-        else -> palette.textPrimary
-    }
+    val contentColor by animateColorAsState(
+        targetValue = when {
+            !enabled -> palette.textPrimary.copy(alpha = 0.38f)
+            selected -> palette.accentStrong
+            else -> palette.textPrimary
+        },
+        animationSpec = tween(150, easing = NetClashEasing.Standard),
+        label = "dropdownItemContentColor",
+    )
+    val backgroundColor by animateColorAsState(
+        targetValue = if (selected && enabled) palette.surfaceSelected else Color.Transparent,
+        animationSpec = tween(150, easing = NetClashEasing.Standard),
+        label = "dropdownItemBackground",
+    )
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = NetClashSpacing.minTouchTarget)
             .clip(RoundedCornerShape(10.dp))
-            .background(
-                if (selected && enabled) palette.surfaceSelected else Color.Transparent,
-            )
+            .background(backgroundColor)
             .clickable(
                 enabled = enabled,
                 role = Role.Button,

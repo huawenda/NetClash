@@ -2,6 +2,8 @@ package com.github.kr328.clash.ui.properties
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -56,6 +58,8 @@ import com.github.kr328.clash.ui.components.NetClashFormDialog
 import com.github.kr328.clash.ui.components.NetClashTextField
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
+import com.github.kr328.clash.ui.components.motion.NetClashFadeVisibility
+import com.github.kr328.clash.ui.components.motion.NetClashMountFade
 import com.github.kr328.clash.ui.components.SettingRow
 import com.github.kr328.clash.ui.components.SettingsSection
 import com.github.kr328.clash.ui.components.TipsCard
@@ -371,7 +375,11 @@ fun PropertiesScreen(
             }
         }
 
-        if (state.processing) {
+        NetClashFadeVisibility(
+            visible = state.processing,
+            modifier = Modifier.fillMaxSize(),
+            label = "processingOverlayVisibility",
+        ) {
             ProcessingOverlay(text = state.processingText)
         }
     }
@@ -423,43 +431,54 @@ private fun ProcessingOverlay(
     val palette = NetClashPalette.current
     val interactionSource = remember { MutableInteractionSource() }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.28f))
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = {},
-            ),
-        contentAlignment = Alignment.Center,
+    NetClashMountFade(
+        modifier = modifier.fillMaxSize(),
+        label = "processingOverlay",
     ) {
-        Card(
-            shape = NetClashShapeTokens.card,
-            colors = CardDefaults.cardColors(
-                containerColor = palette.surfaceCard,
-                contentColor = palette.textPrimary,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        ) {
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = NetClashSpacing.xl,
-                    vertical = NetClashSpacing.cardPadding,
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.28f))
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = {},
                 ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(NetClashSpacing.md),
+            contentAlignment = Alignment.Center,
+        ) {
+            Card(
+                shape = NetClashShapeTokens.card,
+                colors = CardDefaults.cardColors(
+                    containerColor = palette.surfaceCard,
+                    contentColor = palette.textPrimary,
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
             ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = palette.accent,
-                    strokeWidth = 2.dp,
-                )
-                Text(
-                    text = text ?: stringResource(R.string.properties_processing_init),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.textPrimary,
-                )
+                Column(
+                    modifier = Modifier.padding(
+                        horizontal = NetClashSpacing.xl,
+                        vertical = NetClashSpacing.cardPadding,
+                    ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(NetClashSpacing.md),
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = palette.accent,
+                        strokeWidth = 2.dp,
+                    )
+                    Crossfade(
+                        targetState = text ?: stringResource(R.string.properties_processing_init),
+                        animationSpec = tween(120),
+                        label = "processingOverlayText",
+                    ) { message ->
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textPrimary,
+                        )
+                    }
+                }
             }
         }
     }

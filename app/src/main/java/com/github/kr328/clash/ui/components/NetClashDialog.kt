@@ -32,6 +32,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -42,6 +57,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -50,8 +66,14 @@ import androidx.compose.ui.window.DialogWindowProvider
 import com.github.kr328.clash.R
 import com.github.kr328.clash.ui.icons.AutoMirroredIcon
 import com.github.kr328.clash.ui.theme.LocalIsDarkTheme
+import com.github.kr328.clash.ui.theme.LocalReducedMotion
+import com.github.kr328.clash.ui.theme.NetClashDuration
+import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private val DialogHorizontalPadding = 20.dp
 private val DialogMaxWidth = 340.dp
@@ -75,10 +97,12 @@ internal fun <T> NetClashOptionDialog(
     enabled: Boolean = true,
 ) {
     val palette = NetClashPalette.current
+    val controller = rememberDialogController()
 
     NetClashDialogCard(
         title = title,
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = { controller.close(onDismissRequest) },
+        visible = controller.visible,
         modifier = modifier,
     ) {
         Spacer(Modifier.height(16.dp))
@@ -97,7 +121,7 @@ internal fun <T> NetClashOptionDialog(
                         selected = isSelected,
                         enabled = enabled,
                         role = Role.RadioButton,
-                        onClick = { onSelect(value) },
+                        onClick = { controller.close { onSelect(value) } },
                     )
                     .padding(horizontal = DialogHorizontalPadding, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -135,10 +159,12 @@ internal fun NetClashActionDialog(
     enabled: Boolean = true,
 ) {
     val palette = NetClashPalette.current
+    val controller = rememberDialogController()
 
     NetClashDialogCard(
         title = title,
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = { controller.close(onDismissRequest) },
+        visible = controller.visible,
         modifier = modifier,
     ) {
         Spacer(Modifier.height(14.dp))
@@ -155,7 +181,7 @@ internal fun NetClashActionDialog(
                     .clickable(
                         enabled = enabled,
                         role = Role.Button,
-                        onClick = action.onClick,
+                        onClick = { controller.close(action.onClick) },
                     )
                     .padding(horizontal = DialogHorizontalPadding, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -201,9 +227,11 @@ internal fun NetClashFormDialog(
     dismissText: String? = null,
     content: @Composable () -> Unit,
 ) {
+    val controller = rememberDialogController()
     NetClashDialogCard(
         title = title,
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = { controller.close(onDismissRequest) },
+        visible = controller.visible,
         modifier = modifier,
     ) {
         Spacer(Modifier.height(18.dp))
@@ -216,14 +244,14 @@ internal fun NetClashFormDialog(
             Spacer(Modifier.height(26.dp))
             NetClashPillButton(
                 text = confirmText,
-                onClick = onConfirm,
+                onClick = { controller.close(onConfirm) },
                 enabled = confirmEnabled,
                 style = NetClashPillStyle.Primary,
             )
             Spacer(Modifier.height(12.dp))
             NetClashPillButton(
                 text = dismissText ?: stringResource(R.string.action_cancel),
-                onClick = onDismiss ?: onDismissRequest,
+                onClick = { controller.close(onDismiss ?: onDismissRequest) },
                 style = NetClashPillStyle.Neutral,
             )
             Spacer(Modifier.height(20.dp))
@@ -245,10 +273,12 @@ internal fun NetClashConfirmDialog(
     onDismiss: (() -> Unit)? = null,
 ) {
     val palette = NetClashPalette.current
+    val controller = rememberDialogController()
 
     NetClashDialogCard(
         title = title,
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = { controller.close(onDismissRequest) },
+        visible = controller.visible,
         modifier = modifier,
     ) {
         Spacer(Modifier.height(10.dp))
@@ -269,7 +299,7 @@ internal fun NetClashConfirmDialog(
         ) {
             NetClashPillButton(
                 text = confirmText,
-                onClick = onConfirm,
+                onClick = { controller.close(onConfirm) },
                 enabled = confirmEnabled,
                 style = if (destructive) {
                     NetClashPillStyle.Destructive
@@ -280,7 +310,7 @@ internal fun NetClashConfirmDialog(
             Spacer(Modifier.height(12.dp))
             NetClashPillButton(
                 text = dismissText ?: stringResource(R.string.action_cancel),
-                onClick = onDismiss ?: onDismissRequest,
+                onClick = { controller.close(onDismiss ?: onDismissRequest) },
                 style = NetClashPillStyle.Neutral,
             )
             Spacer(Modifier.height(20.dp))
@@ -294,14 +324,47 @@ internal data class NetClashDialogAction(
 )
 
 @Composable
+private fun rememberDialogController(): NetClashDialogController {
+    val scope = rememberCoroutineScope()
+    val reduced = LocalReducedMotion.current
+    return remember(scope, reduced) {
+        NetClashDialogController(
+            scope = scope,
+            exitDelayMillis = if (reduced) 80L else NetClashDuration.PressOut.toLong(),
+        )
+    }
+}
+
+private class NetClashDialogController(
+    private val scope: CoroutineScope,
+    private val exitDelayMillis: Long,
+) {
+    var visible by mutableStateOf(true)
+        private set
+    private var closing = false
+
+    fun close(after: () -> Unit) {
+        if (closing) return
+        closing = true
+        visible = false
+        scope.launch {
+            delay(exitDelayMillis)
+            after()
+        }
+    }
+}
+
+@Composable
 private fun NetClashDialogCard(
     title: String,
     onDismissRequest: () -> Unit,
+    visible: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val palette = NetClashPalette.current
     val isDark = LocalIsDarkTheme.current
+    val reduced = LocalReducedMotion.current
     val view = LocalView.current
 
     Dialog(
@@ -317,16 +380,26 @@ private fun NetClashDialogCard(
             (view.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
         }
         Box(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Color.Black.copy(alpha = if (isDark) 0.56f else 0.42f),
-                    )
-                    .pointerInput(onDismissRequest) {
-                        detectTapGestures(onTap = { onDismissRequest() })
-                    },
-            )
+            AnimatedVisibility(
+                visible = visible,
+                enter = fadeIn(
+                    tween(if (reduced) 80 else NetClashDuration.PressOut, easing = NetClashEasing.Standard),
+                ),
+                exit = fadeOut(
+                    tween(if (reduced) 80 else NetClashDuration.PressOut, easing = NetClashEasing.Standard),
+                ),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Color.Black.copy(alpha = if (isDark) 0.56f else 0.42f),
+                        )
+                        .pointerInput(onDismissRequest) {
+                            detectTapGestures(onTap = { onDismissRequest() })
+                        },
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -335,6 +408,50 @@ private fun NetClashDialogCard(
                     .padding(horizontal = DialogOuterPadding),
                 contentAlignment = Alignment.Center,
             ) {
+                AnimatedVisibility(
+                    visible = visible,
+                    enter = if (reduced) {
+                        fadeIn(tween(80))
+                    } else {
+                        fadeIn(
+                            tween(
+                                NetClashDuration.Medium,
+                                easing = NetClashEasing.EmphasizedDecelerate,
+                            ),
+                        ) + scaleIn(
+                            initialScale = 0.96f,
+                            animationSpec = tween(
+                                NetClashDuration.Medium,
+                                easing = NetClashEasing.EmphasizedDecelerate,
+                            ),
+                        ) + slideInVertically(
+                            animationSpec = tween(
+                                NetClashDuration.Medium,
+                                easing = NetClashEasing.EmphasizedDecelerate,
+                            ),
+                            initialOffsetY = { it -> it / 12 },
+                        )
+                    },
+                    exit = if (reduced) {
+                        fadeOut(tween(80))
+                    } else {
+                        fadeOut(
+                            tween(NetClashDuration.PressOut, easing = NetClashEasing.Standard),
+                        ) + scaleOut(
+                            targetScale = 0.98f,
+                            animationSpec = tween(
+                                NetClashDuration.PressOut,
+                                easing = NetClashEasing.EmphasizedAccelerate,
+                            ),
+                        ) + slideOutVertically(
+                            animationSpec = tween(
+                                NetClashDuration.PressOut,
+                                easing = NetClashEasing.EmphasizedAccelerate,
+                            ),
+                            targetOffsetY = { it -> it / 12 },
+                        )
+                    },
+                ) {
                 Card(
                     modifier = modifier
                         .widthIn(max = DialogMaxWidth)
@@ -370,6 +487,7 @@ private fun NetClashDialogCard(
                         )
                         content()
                     }
+                }
                 }
             }
         }
@@ -491,6 +609,8 @@ internal fun NetClashRadioIndicator(
 @Composable
 internal fun NetClashBusyDialog(text: String) {
     val palette = NetClashPalette.current
+    val reduced = LocalReducedMotion.current
+    val contentVisible = remember { MutableTransitionState(false).apply { targetState = true } }
 
     Dialog(
         onDismissRequest = {},
@@ -499,31 +619,57 @@ internal fun NetClashBusyDialog(text: String) {
             dismissOnClickOutside = false,
         ),
     ) {
-        Card(
-            modifier = Modifier.widthIn(min = 220.dp, max = 280.dp),
-            shape = NetClashShapeTokens.card,
-            colors = CardDefaults.cardColors(
-                containerColor = palette.surfaceCard,
-                contentColor = palette.textPrimary,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        AnimatedVisibility(
+            visibleState = contentVisible,
+            enter = if (reduced) {
+                fadeIn(tween(80))
+            } else {
+                fadeIn(
+                    tween(
+                        NetClashDuration.Short + 20,
+                        easing = NetClashEasing.EmphasizedDecelerate,
+                    ),
+                ) + scaleIn(
+                    initialScale = 0.96f,
+                    animationSpec = tween(
+                        NetClashDuration.Short + 20,
+                        easing = NetClashEasing.EmphasizedDecelerate,
+                    ),
+                )
+            },
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+            Card(
+                modifier = Modifier.widthIn(min = 220.dp, max = 280.dp),
+                shape = NetClashShapeTokens.card,
+                colors = CardDefaults.cardColors(
+                    containerColor = palette.surfaceCard,
+                    contentColor = palette.textPrimary,
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(28.dp),
-                    color = palette.accent,
-                    strokeWidth = 2.5.dp,
-                )
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = palette.textPrimary,
-                    textAlign = TextAlign.Center,
-                )
+                Column(
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(28.dp),
+                        color = palette.accent,
+                        strokeWidth = 2.5.dp,
+                    )
+                    Crossfade(
+                        targetState = text,
+                        animationSpec = tween(NetClashDuration.Micro, easing = NetClashEasing.Standard),
+                        label = "busyDialogText",
+                    ) { value ->
+                        Text(
+                            text = value,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = palette.textPrimary,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.github.kr328.clash.ui.access
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,6 +35,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import com.github.kr328.clash.ui.components.NetClashSnackbarHost
+import com.github.kr328.clash.ui.components.motion.NetClashExpandVisibility
+import com.github.kr328.clash.ui.components.motion.netClashAnimateItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,6 +72,8 @@ import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
 import com.github.kr328.clash.ui.components.SectionHeader
 import com.github.kr328.clash.ui.components.SettingDivider
+import com.github.kr328.clash.ui.theme.NetClashDuration
+import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
@@ -189,7 +195,10 @@ fun AccessControlScreen(
                     ),
                 verticalArrangement = Arrangement.spacedBy(NetClashSpacing.sectionGap),
             ) {
-                if (state.searchActive) {
+                NetClashExpandVisibility(
+                    visible = state.searchActive,
+                    label = "accessSearchBar",
+                ) {
                     AccessSearchField(
                         query = state.query,
                         onQueryChange = onQueryChange,
@@ -375,6 +384,10 @@ private fun AppsCard(
                                 selected = app.packageName in state.selected,
                                 showDivider = index > 0,
                                 onClick = { onToggleApp(app.packageName) },
+                                modifier = netClashAnimateItem(
+                                    placementOnly = true,
+                                    enabled = state.query.isBlank(),
+                                ),
                             )
                         }
                     }
@@ -452,13 +465,19 @@ private fun AppRow(
                     .background(palette.surfaceCanvas),
                 contentAlignment = Alignment.Center,
             ) {
-                if (icon != null) {
-                    Image(
-                        bitmap = icon!!,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit,
-                    )
+                Crossfade(
+                    targetState = icon,
+                    animationSpec = tween(140, easing = NetClashEasing.Standard),
+                    label = "accessAppIcon",
+                ) { bitmap ->
+                    if (bitmap != null) {
+                        Image(
+                            bitmap = bitmap,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit,
+                        )
+                    }
                 }
             }
             Spacer(Modifier.width(14.dp))

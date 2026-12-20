@@ -54,6 +54,7 @@ import com.github.kr328.clash.ui.components.NetClashConfirmDialog
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.SectionHeader
 import com.github.kr328.clash.ui.components.SettingDivider
+import com.github.kr328.clash.ui.components.motion.NetClashContentSwap
 import com.github.kr328.clash.ui.icons.AutoMirroredIcon
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
@@ -238,32 +239,47 @@ private fun LogHistoryCard(
                     }
                 },
             )
-            when {
-                state.loading -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 96.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = palette.accent,
-                            strokeWidth = 2.dp,
-                        )
+            val historyKey = when {
+                state.loading -> 0
+                state.files.isEmpty() -> 1
+                else -> 2
+            }
+            NetClashContentSwap(
+                targetState = historyKey,
+                modifier = Modifier.fillMaxWidth(),
+                enterMillis = 160,
+                exitMillis = 140,
+                label = "logsHistoryState",
+            ) { key ->
+                when (key) {
+                    0 -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 96.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = palette.accent,
+                                strokeWidth = 2.dp,
+                            )
+                        }
                     }
-                }
 
-                state.files.isEmpty() -> EmptyLogsState()
+                    1 -> EmptyLogsState()
 
-                else -> {
-                    state.files.forEachIndexed { index, file ->
-                        LogFileRow(
-                            file = file,
-                            onClick = { onOpenFile(file) },
-                        )
-                        if (index < state.files.lastIndex) {
-                            SettingDivider(startPadding = 64.dp)
+                    else -> {
+                        Column {
+                            state.files.forEachIndexed { index, file ->
+                                LogFileRow(
+                                    file = file,
+                                    onClick = { onOpenFile(file) },
+                                )
+                                if (index < state.files.lastIndex) {
+                                    SettingDivider(startPadding = 64.dp)
+                                }
+                            }
                         }
                     }
                 }

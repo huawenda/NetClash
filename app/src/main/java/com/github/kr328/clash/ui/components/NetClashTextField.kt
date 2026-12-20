@@ -1,5 +1,7 @@
 package com.github.kr328.clash.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.github.kr328.clash.ui.theme.NetClashDuration
+import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashPalette
 
 /**
@@ -46,11 +50,23 @@ internal fun NetClashTextField(
 ) {
     val palette = NetClashPalette.current
     var focused by remember { mutableStateOf(false) }
-    val lineColor = when {
-        isError -> palette.error
-        focused && enabled -> palette.accent
-        else -> palette.textSecondary.copy(alpha = if (enabled) 0.32f else 0.16f)
-    }
+    val lineColor by animateColorAsState(
+        targetValue = when {
+            isError -> palette.error
+            focused && enabled -> palette.accent
+            else -> palette.textSecondary.copy(alpha = if (enabled) 0.32f else 0.16f)
+        },
+        animationSpec = tween(
+            durationMillis = if (isError) NetClashDuration.Micro else 150,
+            easing = NetClashEasing.Standard,
+        ),
+        label = "textFieldLineColor",
+    )
+    val labelColor by animateColorAsState(
+        targetValue = if (isError) palette.error else palette.textSecondary,
+        animationSpec = tween(NetClashDuration.Micro, easing = NetClashEasing.Standard),
+        label = "textFieldLabelColor",
+    )
     val textColor = if (enabled) palette.textPrimary else palette.textSecondary
     val placeholderColor = palette.textSecondary.copy(alpha = if (enabled) 1f else 0.6f)
     val textStyle = MaterialTheme.typography.bodyLarge.copy(
@@ -65,7 +81,7 @@ internal fun NetClashTextField(
                 text = label,
                 modifier = Modifier.padding(start = 2.dp, bottom = 4.dp),
                 style = MaterialTheme.typography.bodySmall,
-                color = if (isError) palette.error else palette.textSecondary,
+                color = labelColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -119,7 +135,7 @@ internal fun NetClashTextField(
                 text = supportingText,
                 modifier = Modifier.padding(start = 2.dp, top = 6.dp),
                 style = MaterialTheme.typography.bodySmall,
-                color = if (isError) palette.error else palette.textSecondary,
+                color = labelColor,
             )
         }
     }

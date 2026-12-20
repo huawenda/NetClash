@@ -1,6 +1,7 @@
 package com.github.kr328.clash.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -28,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.github.kr328.clash.ui.theme.NetClashMotion
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
@@ -64,12 +67,18 @@ internal fun HubRow(
         else -> Modifier
     }
 
+    val enabledAlpha by animateFloatAsState(
+        targetValue = if (enabled) 1f else 0.38f,
+        animationSpec = NetClashMotion.fastEffectsSpec(),
+        label = "hubRowEnabledAlpha",
+    )
+
     Row(
         modifier = modifier
             .fillMaxWidth()
             .then(interactionModifier)
             .heightIn(min = NetClashSpacing.rowMinHeightHub)
-            .alpha(if (enabled) 1f else 0.38f)
+            .alpha(enabledAlpha)
             .padding(
                 horizontal = 18.dp,
                 vertical = NetClashSpacing.sm,

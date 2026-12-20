@@ -64,6 +64,8 @@ import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.util.intent
 import com.github.kr328.clash.common.util.setUUID
 import com.github.kr328.clash.ui.components.HubRow
+import com.github.kr328.clash.ui.components.motion.NetClashFadeVisibility
+import com.github.kr328.clash.ui.components.motion.NetClashMountFade
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.SettingDivider
 import com.github.kr328.clash.ui.components.SettingsSection
@@ -316,7 +318,11 @@ fun NewProfileScreen(
             }
         }
 
-        if (state.busy) {
+        NetClashFadeVisibility(
+            visible = state.busy,
+            modifier = Modifier.fillMaxSize(),
+            label = "creatingOverlayVisibility",
+        ) {
             CreatingOverlay()
         }
     }
@@ -426,38 +432,43 @@ private fun CreatingOverlay(
 ) {
     val palette = NetClashPalette.current
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.28f)),
-        contentAlignment = Alignment.Center,
+    NetClashMountFade(
+        modifier = modifier.fillMaxSize(),
+        label = "creatingOverlay",
     ) {
-        Card(
-            shape = NetClashShapeTokens.card,
-            colors = CardDefaults.cardColors(
-                containerColor = palette.surfaceCard,
-                contentColor = palette.textPrimary,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.28f)),
+            contentAlignment = Alignment.Center,
         ) {
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = NetClashSpacing.xl,
-                    vertical = NetClashSpacing.cardPadding,
+            Card(
+                shape = NetClashShapeTokens.card,
+                colors = CardDefaults.cardColors(
+                    containerColor = palette.surfaceCard,
+                    contentColor = palette.textPrimary,
                 ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(NetClashSpacing.md),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
             ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = palette.accent,
-                    strokeWidth = 2.dp,
-                )
-                Text(
-                    text = stringResource(R.string.new_profile_creating),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.textPrimary,
-                )
+                Column(
+                    modifier = Modifier.padding(
+                        horizontal = NetClashSpacing.xl,
+                        vertical = NetClashSpacing.cardPadding,
+                    ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(NetClashSpacing.md),
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = palette.accent,
+                        strokeWidth = 2.dp,
+                    )
+                    Text(
+                        text = stringResource(R.string.new_profile_creating),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.textPrimary,
+                    )
+                }
             }
         }
     }

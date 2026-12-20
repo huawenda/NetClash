@@ -1,7 +1,13 @@
 package com.github.kr328.clash.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Indication
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -16,6 +22,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,7 +36,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.R
+import com.github.kr328.clash.ui.components.motion.netClashPressScale
 import com.github.kr328.clash.ui.icons.AutoMirroredIcon
+import com.github.kr328.clash.ui.theme.NetClashDuration
+import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashSpacing
 
@@ -92,17 +103,24 @@ internal fun NetClashTopBar(
                 )
             }
 
-            Text(
-                text = title,
+            Crossfade(
+                targetState = title,
+                animationSpec = tween(NetClashDuration.Short, easing = NetClashEasing.Standard),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = titleInset),
-                style = MaterialTheme.typography.titleLarge,
-                color = palette.textPrimary,
-                textAlign = TextAlign.Center,
-                maxLines = titleMaxLines,
-                overflow = TextOverflow.Ellipsis,
-            )
+                label = "topBarTitle",
+            ) { text ->
+                Text(
+                    text = text,
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = palette.textPrimary,
+                    textAlign = TextAlign.Center,
+                    maxLines = titleMaxLines,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
 
             if (actions != null) {
                 FloatingSurface(
@@ -127,12 +145,17 @@ private fun FloatingBackButton(
     modifier: Modifier = Modifier,
 ) {
     val palette = NetClashPalette.current
+    val interaction = remember { MutableInteractionSource() }
+    val indication: Indication = LocalIndication.current
 
     Box(
         modifier = modifier
             .size(NetClashSpacing.minTouchTarget)
+            .netClashPressScale(interaction, pressedScale = 0.94f)
             .clip(CircleShape)
             .clickable(
+                interactionSource = interaction,
+                indication = indication,
                 role = Role.Button,
                 onClick = onBack,
             ),
@@ -163,11 +186,17 @@ internal fun NetClashTopBarAction(
     loading: Boolean = false,
 ) {
     val palette = NetClashPalette.current
-    val contentColor = when {
-        loading -> palette.accent
-        enabled -> palette.textPrimary
-        else -> palette.textPrimary.copy(alpha = 0.38f)
-    }
+    val interaction = remember { MutableInteractionSource() }
+    val indication: Indication = LocalIndication.current
+    val contentColor by animateColorAsState(
+        targetValue = when {
+            loading -> palette.accent
+            enabled -> palette.textPrimary
+            else -> palette.textPrimary.copy(alpha = 0.38f)
+        },
+        animationSpec = tween(150, easing = NetClashEasing.Standard),
+        label = "topBarActionColor",
+    )
 
     Box(
         modifier = modifier
@@ -175,27 +204,36 @@ internal fun NetClashTopBarAction(
                 width = NetClashSpacing.topBarActionItemWidth,
                 height = NetClashSpacing.topBarActionPillHeight,
             )
+            .netClashPressScale(interaction, enabled = enabled && !loading, pressedScale = 0.94f)
             .clip(CircleShape)
             .clickable(
+                interactionSource = interaction,
+                indication = indication,
                 enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                color = contentColor,
-                strokeWidth = 2.dp,
-            )
-        } else {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = contentDescription,
-                modifier = Modifier.size(NetClashSpacing.topBarIconSize),
-                tint = contentColor,
-            )
+        Crossfade(
+            targetState = loading,
+            animationSpec = tween(NetClashDuration.Micro, easing = NetClashEasing.Standard),
+            label = "topBarActionLoading",
+        ) { isLoading ->
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    color = contentColor,
+                    strokeWidth = 2.dp,
+                )
+            } else {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(NetClashSpacing.topBarIconSize),
+                    tint = contentColor,
+                )
+            }
         }
     }
 }

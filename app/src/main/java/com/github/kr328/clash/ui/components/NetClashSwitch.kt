@@ -2,6 +2,7 @@ package com.github.kr328.clash.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -32,14 +33,19 @@ internal fun NetClashSwitch(
     )
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) 14.dp else 0.dp,
-        animationSpec = NetClashMotion.fastEffectsSpec(),
+        animationSpec = NetClashMotion.fastSpatialSpec(),
         label = "switchThumbOffset",
+    )
+    val enabledAlpha by animateFloatAsState(
+        targetValue = if (enabled) 1f else 0.38f,
+        animationSpec = NetClashMotion.fastEffectsSpec(),
+        label = "switchEnabledAlpha",
     )
 
     Box(
         modifier = modifier
             .size(width = 34.dp, height = 20.dp)
-            .alpha(if (enabled) 1f else 0.38f)
+            .alpha(enabledAlpha)
             .background(trackColor, CircleShape)
             .padding(2.dp),
         contentAlignment = Alignment.CenterStart,

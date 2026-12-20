@@ -1,6 +1,13 @@
 package com.github.kr328.clash.ui.settings
 
 import android.content.Intent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +38,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -55,7 +65,17 @@ import com.github.kr328.clash.ui.components.NetClashOptionDialog
 import com.github.kr328.clash.ui.components.NetClashSwitch
 import com.github.kr328.clash.ui.components.SettingRow
 import com.github.kr328.clash.ui.components.SettingsSection
+import com.github.kr328.clash.ui.theme.LocalReducedMotion
+import com.github.kr328.clash.ui.theme.NetClashDuration
+import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashSpacing
+
+private enum class SettingsSubpage {
+    Root,
+    Network,
+    Override,
+    MetaFeatures,
+}
 
 @Composable
 fun SettingsRoute(
@@ -67,31 +87,10 @@ fun SettingsRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     var showThemeDialog by remember { mutableStateOf(false) }
-    var showNetworkSettings by rememberSaveable { mutableStateOf(false) }
-    var showOverrideSettings by rememberSaveable { mutableStateOf(false) }
-    var showMetaFeatureSettings by rememberSaveable { mutableStateOf(false) }
-
-    if (showNetworkSettings) {
-        NetworkSettingsRoute(
-            onBack = { showNetworkSettings = false },
-            modifier = modifier,
-        )
-        return
-    }
-    if (showOverrideSettings) {
-        OverrideSettingsRoute(
-            onBack = { showOverrideSettings = false },
-            modifier = modifier,
-        )
-        return
-    }
-    if (showMetaFeatureSettings) {
-        MetaFeatureSettingsRoute(
-            onBack = { showMetaFeatureSettings = false },
-            modifier = modifier,
-        )
-        return
-    }
+    var subpage by rememberSaveable { mutableStateOf(SettingsSubpage.Root) }
+    val holder = rememberSaveableStateHolder()
+    val reduced = LocalReducedMotion.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     LaunchedEffect(state.message) {
         val message = state.message ?: return@LaunchedEffect
@@ -99,42 +98,107 @@ fun SettingsRoute(
         viewModel.consumeMessage()
     }
 
-    SettingsScreen(
-        state = state,
-        snackbarHostState = snackbarHostState,
-        onThemeClick = { showThemeDialog = true },
-        onVpnChange = viewModel::setEnableVpn,
-        onOpenNetwork = { showNetworkSettings = true },
-        onOpenOverride = { showOverrideSettings = true },
-        onOpenMetaFeatures = { showMetaFeatureSettings = true },
-        onOpenAccessControl = {
-            context.startActivity(Intent(context, AccessControlActivity::class.java))
+    AnimatedContent(
+        targetState = subpage,
+        modifier = modifier.fillMaxSize(),
+        transitionSpec = {
+            if (reduced) {
+                fadeIn(tween(80)) togetherWith fadeOut(tween(80))
+            } else if (targetState.ordinal > initialState.ordinal) {
+                val sign = if (rtl) -1 else 1
+                val enter = slideInHorizontally(
+                    animationSpec = tween(
+                        NetClashDuration.Long,
+                        easing = NetClashEasing.EmphasizedDecelerate,
+                    ),
+                    initialOffsetX = { width -> sign * width / 5 },
+                ) + fadeIn(tween(NetClashDuration.Medium, easing = NetClashEasing.Standard))
+                val exit = slideOutHorizontally(
+                    animationSpec = tween(
+                        NetClashDuration.Short,
+                        easing = NetClashEasing.EmphasizedAccelerate,
+                    ),
+                    targetOffsetX = { width -> -sign * width / 10 },
+                ) + fadeOut(tween(NetClashDuration.Short, easing = NetClashEasing.Standard))
+                enter togetherWith exit
+            } else {
+                val sign = if (rtl) -1 else 1
+                val enter = slideInHorizontally(
+                    animationSpec = tween(
+                        NetClashDuration.Long,
+                        easing = NetClashEasing.EmphasizedDecelerate,
+                    ),
+                    initialOffsetX = { width -> -sign * width / 8 },
+                ) + fadeIn(tween(NetClashDuration.Medium, easing = NetClashEasing.Standard))
+                val exit = slideOutHorizontally(
+                    animationSpec = tween(
+                        NetClashDuration.Short,
+                        easing = NetClashEasing.EmphasizedAccelerate,
+                    ),
+                    targetOffsetX = { width -> sign * width / 5 },
+                ) + fadeOut(tween(NetClashDuration.Short, easing = NetClashEasing.Standard))
+                enter togetherWith exit
+            }
         },
-        onOpenLogs = {
-            context.startActivity(Intent(context, LogsActivity::class.java))
-        },
-        onOpenHelp = {
-            context.startActivity(Intent(context, HelpActivity::class.java))
-        },
-        onOpenProviders = {
-            context.startActivity(Intent(context, ProvidersActivity::class.java))
-        },
-        onOpenAppSettings = {
-            context.startActivity(Intent(context, AppSettingsActivity::class.java))
-        },
-        modifier = modifier,
-    )
+        label = "settingsSubpage",
+    ) { page ->
+        holder.SaveableStateProvider(page.name) {
+            when (page) {
+                SettingsSubpage.Root -> {
+                    SettingsScreen(
+                        state = state,
+                        snackbarHostState = snackbarHostState,
+                        onThemeClick = { showThemeDialog = true },
+                        onVpnChange = viewModel::setEnableVpn,
+                        onOpenNetwork = { subpage = SettingsSubpage.Network },
+                        onOpenOverride = { subpage = SettingsSubpage.Override },
+                        onOpenMetaFeatures = { subpage = SettingsSubpage.MetaFeatures },
+                        onOpenAccessControl = {
+                            context.startActivity(Intent(context, AccessControlActivity::class.java))
+                        },
+                        onOpenLogs = {
+                            context.startActivity(Intent(context, LogsActivity::class.java))
+                        },
+                        onOpenHelp = {
+                            context.startActivity(Intent(context, HelpActivity::class.java))
+                        },
+                        onOpenProviders = {
+                            context.startActivity(Intent(context, ProvidersActivity::class.java))
+                        },
+                        onOpenAppSettings = {
+                            context.startActivity(Intent(context, AppSettingsActivity::class.java))
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    if (showThemeDialog) {
+                        ThemeDialog(
+                            current = state.darkMode,
+                            onDismiss = { showThemeDialog = false },
+                            onSelect = { mode ->
+                                showThemeDialog = false
+                                viewModel.setDarkMode(mode)
+                                onDarkModeChange(mode)
+                            },
+                        )
+                    }
+                }
 
-    if (showThemeDialog) {
-        ThemeDialog(
-            current = state.darkMode,
-            onDismiss = { showThemeDialog = false },
-            onSelect = { mode ->
-                showThemeDialog = false
-                viewModel.setDarkMode(mode)
-                onDarkModeChange(mode)
-            },
-        )
+                SettingsSubpage.Network -> NetworkSettingsRoute(
+                    onBack = { subpage = SettingsSubpage.Root },
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                SettingsSubpage.Override -> OverrideSettingsRoute(
+                    onBack = { subpage = SettingsSubpage.Root },
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                SettingsSubpage.MetaFeatures -> MetaFeatureSettingsRoute(
+                    onBack = { subpage = SettingsSubpage.Root },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
     }
 }
 

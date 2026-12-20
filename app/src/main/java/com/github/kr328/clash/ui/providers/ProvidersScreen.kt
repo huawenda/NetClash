@@ -1,6 +1,8 @@
 package com.github.kr328.clash.ui.providers
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +56,9 @@ import com.github.kr328.clash.core.model.Provider
 import com.github.kr328.clash.design.util.elapsedIntervalString
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
+import com.github.kr328.clash.ui.components.motion.NetClashContentSwap
+import com.github.kr328.clash.ui.theme.NetClashDuration
+import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
@@ -159,34 +164,47 @@ fun ProvidersScreen(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
-            when {
-                state.loading && state.items.isEmpty() -> ProvidersLoadingState()
+            val contentKey = when {
+                state.loading && state.items.isEmpty() -> 0
+                state.items.isEmpty() -> 1
+                else -> 2
+            }
+            NetClashContentSwap(
+                targetState = contentKey,
+                modifier = Modifier.fillMaxSize(),
+                enterMillis = 160,
+                exitMillis = 140,
+                label = "providersContentState",
+            ) { key ->
+                when (key) {
+                    0 -> ProvidersLoadingState()
 
-                state.items.isEmpty() -> EmptyProvidersState(
-                    modifier = Modifier.padding(top = inner.calculateTopPadding()),
-                )
+                    1 -> EmptyProvidersState(
+                        modifier = Modifier.padding(top = inner.calculateTopPadding()),
+                    )
 
-                else -> LazyColumn(
-                    modifier = Modifier
-                        .widthIn(max = NetClashSpacing.contentMaxWidth)
-                        .fillMaxWidth(),
-                    contentPadding = PaddingValues(
-                        start = NetClashSpacing.pageHorizontal,
-                        end = NetClashSpacing.pageHorizontal,
-                        top = inner.calculateTopPadding() + NetClashSpacing.pageTop,
-                        bottom = NetClashSpacing.pageBottom,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(NetClashSpacing.sm),
-                ) {
-                    items(
-                        items = state.items,
-                        key = { "${it.provider.type}:${it.provider.name}" },
-                    ) { item ->
-                        ProviderCard(
-                            item = item,
-                            now = state.now,
-                            onUpdate = { onUpdate(item.provider) },
-                        )
+                    else -> LazyColumn(
+                        modifier = Modifier
+                            .widthIn(max = NetClashSpacing.contentMaxWidth)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(
+                            start = NetClashSpacing.pageHorizontal,
+                            end = NetClashSpacing.pageHorizontal,
+                            top = inner.calculateTopPadding() + NetClashSpacing.pageTop,
+                            bottom = NetClashSpacing.pageBottom,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(NetClashSpacing.sm),
+                    ) {
+                        items(
+                            items = state.items,
+                            key = { "${it.provider.type}:${it.provider.name}" },
+                        ) { item ->
+                            ProviderCard(
+                                item = item,
+                                now = state.now,
+                                onUpdate = { onUpdate(item.provider) },
+                            )
+                        }
                     }
                 }
             }
@@ -278,25 +296,31 @@ private fun ProviderCard(
                     )
                     Spacer(Modifier.width(NetClashSpacing.xs))
                 }
-                if (item.updating) {
-                    Box(
-                        modifier = Modifier.size(NetClashSpacing.minTouchTarget),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = palette.accent,
-                            strokeWidth = 2.dp,
-                        )
-                    }
-                } else {
-                    IconButton(onClick = onUpdate) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_refresh),
-                            contentDescription = stringResource(R.string.providers_update_action),
-                            modifier = Modifier.size(20.dp),
-                            tint = palette.accentStrong,
-                        )
+                Crossfade(
+                    targetState = item.updating,
+                    animationSpec = tween(NetClashDuration.Micro, easing = NetClashEasing.Standard),
+                    label = "providerUpdateState",
+                ) { updating ->
+                    if (updating) {
+                        Box(
+                            modifier = Modifier.size(NetClashSpacing.minTouchTarget),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = palette.accent,
+                                strokeWidth = 2.dp,
+                            )
+                        }
+                    } else {
+                        IconButton(onClick = onUpdate) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_refresh),
+                                contentDescription = stringResource(R.string.providers_update_action),
+                                modifier = Modifier.size(20.dp),
+                                tint = palette.accentStrong,
+                            )
+                        }
                     }
                 }
             } else {

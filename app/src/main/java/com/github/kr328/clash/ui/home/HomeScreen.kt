@@ -261,6 +261,47 @@ private fun rememberConnectionOrbitRotation(running: Boolean): State<Float>? {
 }
 
 @Composable
+private fun NetworkChip(
+    transport: NetworkTransport,
+    background: Color,
+    borderColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(
+        when (transport) {
+            NetworkTransport.WIFI -> R.string.home_network_wifi
+            NetworkTransport.MOBILE -> R.string.home_network_mobile
+        },
+    )
+    val iconRes = when (transport) {
+        NetworkTransport.WIFI -> R.drawable.ic_wifi
+        NetworkTransport.MOBILE -> R.drawable.ic_signal_cellular_alt
+    }
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(background)
+            .border(1.dp, borderColor, CircleShape)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            modifier = Modifier.size(14.dp),
+            tint = contentColor,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = contentColor,
+        )
+    }
+}
+
+@Composable
 private fun ConnectionCard(
     state: HomeUiState,
     onToggle: () -> Unit,
@@ -423,25 +464,38 @@ private fun ConnectionCard(
                 .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 20.dp),
         ) {
             Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(statusChipBackground)
-                    .border(1.dp, statusChipBorder, CircleShape)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(8.dp)
                         .clip(CircleShape)
-                        .background(statusDotColor),
-                )
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = statusChipTextColor,
-                )
+                        .background(statusChipBackground)
+                        .border(1.dp, statusChipBorder, CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(statusDotColor),
+                    )
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = statusChipTextColor,
+                    )
+                }
+                state.networkTransport?.let { transport ->
+                    NetworkChip(
+                        transport = transport,
+                        background = statusChipBackground,
+                        borderColor = statusChipBorder,
+                        contentColor = statusChipTextColor,
+                    )
+                }
             }
 
             Spacer(Modifier.height(12.dp))

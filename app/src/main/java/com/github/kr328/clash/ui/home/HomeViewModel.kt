@@ -1,7 +1,12 @@
 package com.github.kr328.clash.ui.home
 
 import android.app.Application
+import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.kr328.clash.R
@@ -53,6 +58,11 @@ enum class LatencyFailure {
     FAILED,
 }
 
+enum class NetworkTransport {
+    WIFI,
+    MOBILE,
+}
+
 data class LatencyResult(
     val latencyMs: Long? = null,
     val failure: LatencyFailure? = null,
@@ -60,6 +70,7 @@ data class LatencyResult(
 
 data class HomeUiState(
     val running: Boolean = false,
+    val networkTransport: NetworkTransport? = null,
     val profileName: String? = null,
     val currentNode: String? = null,
     val exitIp: String? = null,
@@ -94,11 +105,22 @@ private data class IpGeoInfo(
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val uiStore = UiStore(application)
     private val serviceStore = ServiceStore(application)
+    private val connectivityManager =
+        application.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
     private var publicEgressJob: Job? = null
     private var latencyJob: Job? = null
     private var connectWarmupInProgress = false
+
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = updateNetworkTransport()
+        override fun onLost(network: Network) = updateNetworkTransport()
+        override fun onCapabilitiesChanged(
+            network: Network,
+            networkCapabilities: NetworkCapabilities,
+        ) = updateNetworkTransport()
+    }
 
     private val observer = object : Broadcasts.Observer {
         override fun onServiceRecreated() = refresh()
@@ -112,11 +134,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         Remote.broadcasts.addObserver(observer)
+        updateNetworkTransport()
+        registerNetworkCallback()
         viewModelScope.launch {
             refreshNow()
             var nodeTick = 0
             while (isActive) {
                 delay(TRAFFIC_REFRESH_INTERVAL_MS)
+                updateNetworkTransport()
                 if (_state.value.running) {
                     runCatching { withClash { queryTrafficTotal() } }
                         .onSuccess { total ->
@@ -139,7 +164,37 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         Remote.broadcasts.removeObserver(observer)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            runCatching { connectivityManager?.unregisterNetworkCallback(networkCallback) }
+        }
         super.onCleared()
+    }
+
+    private fun registerNetworkCallback() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return
+        val manager = connectivityManager ?: return
+        runCatching { manager.registerDefaultNetworkCallback(networkCallback) }
+    }
+
+    private fun updateNetworkTransport() {
+        val transport = queryNetworkTransport()
+        if (transport != _state.value.networkTransport) {
+            _state.update { it.copy(networkTransport = transport) }
+        }
+    }
+
+    private fun queryNetworkTransport(): NetworkTransport? {
+        val manager = connectivityManager ?: return null
+        val capabilities = runCatching {
+            manager.activeNetwork?.let { manager.getNetworkCapabilities(it) }
+        }.getOrNull() ?: return null
+        if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return null
+        // VPN 网络的 NetworkCapabilities 继承底层传输类型，已连接时也能取到 WIFI / CELLULAR
+        return when {
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> NetworkTransport.WIFI
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> NetworkTransport.MOBILE
+            else -> null
+        }
     }
 
     private fun refresh() {

@@ -96,7 +96,6 @@ import com.github.kr328.clash.ui.components.NetClashFormDialog
 import com.github.kr328.clash.ui.components.NetClashTextField
 import com.github.kr328.clash.ui.components.NetClashDropdownMenu
 import com.github.kr328.clash.ui.components.NetClashDropdownMenuItem
-import com.github.kr328.clash.ui.components.NetClashRadioIndicator
 import com.github.kr328.clash.ui.components.SectionHeader
 import com.github.kr328.clash.ui.components.SettingDivider
 import com.github.kr328.clash.ui.theme.LocalIsDarkTheme
@@ -564,7 +563,6 @@ private fun ProfileRow(
                 }
             }
             Spacer(Modifier.width(8.dp))
-            NetClashRadioIndicator(selected = false, enabled = enabled)
             Box {
                 IconButton(
                     onClick = { menuExpanded = true },
@@ -1249,18 +1247,8 @@ private fun isHttpUrl(value: String): Boolean {
 }
 
 @Composable
-private fun profileMetaText(profile: Profile): String {
-    val typeLabel = stringResource(profileTypeLabelRes(profile.type))
-    if (profile.type == Profile.Type.File) return typeLabel
-    val minutes = TimeUnit.MILLISECONDS.toMinutes(profile.interval)
-    if (minutes <= 0L) return typeLabel
-    val duration = when {
-        minutes % 1440L == 0L -> stringResource(R.string.profiles_interval_days, minutes / 1440L)
-        minutes % 60L == 0L -> stringResource(R.string.profiles_interval_hours, minutes / 60L)
-        else -> stringResource(R.string.profiles_interval_minutes, minutes)
-    }
-    return "$typeLabel · ${stringResource(R.string.profiles_meta_auto_update, duration)}"
-}
+private fun profileMetaText(profile: Profile): String =
+    stringResource(profileTypeLabelRes(profile.type))
 
 private fun profileTypeLabelRes(type: Profile.Type): Int = when (type) {
     Profile.Type.Url -> R.string.profiles_type_url

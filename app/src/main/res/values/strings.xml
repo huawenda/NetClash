@@ -58,11 +58,7 @@
     <string name="profiles_section_others">其他配置</string>
     <string name="profiles_switch_hint">点击切换</string>
     <string name="profiles_enable_hint">点击启用</string>
-    <string name="profiles_meta_auto_update">每 %1$s自动更新</string>
     <string name="profiles_meta_expire">有效期至 %1$s</string>
-    <string name="profiles_interval_days">%1$d 天</string>
-    <string name="profiles_interval_hours">%1$d 小时</string>
-    <string name="profiles_interval_minutes">%1$d 分钟</string>
     <string name="profiles_type_url">订阅</string>
     <string name="profiles_type_file">文件</string>
     <string name="profiles_type_external">外部</string>

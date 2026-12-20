@@ -1,10 +1,10 @@
 # NetClash 动效系统方案
 
-> 版本：v1.0  
-> 日期：2026-12-19  
+> 版本：v1.1（2026-12-20 复审修订）  
+> 日期：2026-12-19（v1.0）/ 2026-12-20（v1.1）  
 > 分支：`feat/compose-ui`  
 > 关联文档：[UI 设计规范](./ui-design-spec.md)（§4.5 动效）、[UI 迁移进度](./ui-migration-progress.md)  
-> 状态：**方案待评审，尚未实施**
+> 状态：**方案待评审，尚未实施**（v1.1 按最新 UI 代码重新校对现状与配方）
 
 ## 1. 目标与范围
 
@@ -50,9 +50,12 @@
 | `ui/theme/Motion.kt` | 6 个 M3E expressive spring（`defaultSpatial`、`fastSpatial`、`slowSpatial`、`defaultEffects`、`fastEffects`、`slowEffects`），注释声明与 material3 1.5.0 `MotionScheme.expressive()` 对齐 | 方向正确，但只有 spring，没有时长、缓动、语义配方、减少动效策略 |
 | `ui/NetClashApp.kt` 底部导航 | `Animatable` 驱动选中胶囊左右边；按左右移动方向分配 `defaultSpatial` / `fastSpatial`；按压时胶囊 `scale 0.92`、选中项内容 `alpha 0.6`、指示器与文字颜色过渡；标签宽度用 `TextMeasurer` 自适应 | 现有质量最高的动效，但存在按压目标错位（见 §2.2） |
 | `ui/components/NetClashSwitch.kt` | 轨道颜色 + 滑块位移均用 `fastEffectsSpec()` | 滑块位移应使用 spatial spring；无按压反馈 |
-| `ui/home/HomeScreen.kt` | 再次点击当前 Tab 时 `scrollState.animateScrollTo(0)` | 仅首页接入了回顶；未指定曲线/时长 |
-| 组件默认动效 | M3 `AlertDialog`、`DropdownMenu`、`Snackbar`、`CircularProgressIndicator`、`LinearProgressIndicator`、`WideNavigationRail` 展开/收起、`RadioButton`、`clickable/selectable/toggleable` 默认 ripple | 可用但风格不统一；条件组合的 Dialog 缺少可控退场 |
-| 系统级 | 各子页 Activity 使用系统默认窗口转场 | 保留，不改造 |
+| `ui/home/HomeScreen.kt` | 已连接时外环轨道圆点 5s 匀速公转（`rememberInfiniteTransition` + `tween(5000, Linear)`）+ 拖尾/光晕 `drawBehind`；`Modifier.pullToRefresh` 接入首页，`PullToRefreshDefaults.Indicator` 用 `surfaceFloating` + `accentStrong` 配色；再次点击当前 Tab 时 `scrollState.animateScrollTo(0)` | 全项目唯一的无限循环装饰动效（`animator_duration_scale > 0` 门控，但只在 `remember` 时读一次）；回顶未指定曲线/时长；下拉指示器仍沿用 M3 形态 |
+| `ui/components/NetClashBottomSheet.kt`（新增） | 自绘 `Dialog` + 全屏遮罩；`AnimatedVisibility` 入场：遮罩 `fadeIn(180ms)`、卡片 `slideInVertically(220ms) + fadeIn(160ms)` | 只有入场，没有退场；点遮罩/返回直接销毁 `Dialog`，卡片瞬灭 |
+| `ui/components/NetClashDialog.kt` | 已重构为 `NetClashOptionDialog` / `NetClashActionDialog` / `NetClashFormDialog` / `NetClashConfirmDialog` / `NetClashBusyDialog`，统一自绘卡片；内部裸 `Dialog` + 条件组合 | 三类弹窗视觉统一，但进出场仍无显式动画，关闭瞬灭 |
+| `ui/components/NetClashDropdownMenu.kt` | 仍基于 M3 `DropdownMenu`（自带锚点缩放+淡入），菜单项自绘：48dp 高、浅蓝选中底 + `accentStrong` SemiBold（无勾选图标），支持 `offset` 与自定义前导槽位 | 菜单项过渡/箭头旋转尚未做；菜单容器形态由 M3 接管 |
+| `ui/components/NetClashSnackbarHost.kt`（新增） | 自绘提示条：`FloatingSurface` 圆角浮动卡片，替换全部 14 个页面的 M3 默认 `SnackbarHost` | 视觉已统一，但内容进出场无显式过渡 |
+| 组件默认动效 | M3 `DropdownMenu`、`CircularProgressIndicator`、`LinearProgressIndicator`、`WideNavigationRail` 展开/收起、`clickable/selectable/toggleable` 默认 ripple | 可用但风格不统一；条件组合的 Dialog 缺少可控退场 |
 
 ### 2.2 问题与缺口
 
@@ -72,32 +75,46 @@
 
 **C. 弹层与遮罩**
 
-9. `NetClashDialog` 已重做为自绘 Dialog 卡片（居中标题、分栏操作栏、填充式输入框），但各页面仍以 `if (state.showXxx)` 条件组合，退场无动画，关闭时瞬灭。
-10. `ProfilesScreen.BusyDialog` 已抽为公共 `NetClashBusyDialog` 统一样式，但仍为普通 Dialog 无显式过渡；其余忙碌遮罩（`CreatingOverlay`、`ProcessingOverlay`、`ExportProgressOverlay`）仍为条件渲染瞬现瞬灭。
-11. 忙碌文案（如进度文本）变化硬切。
+9. 弹窗已重构为三类（选项 / 表单 / 确认）+ 操作列表与忙碌弹窗，视觉统一，但调用点仍以 `if (state.showXxx)` 条件组合，`NetClashDialogCard` 内部直接挂 `Dialog`，退场无动画、关闭瞬灭。
+10. `NetClashBottomSheet`（公网出口抽屉）只有入场 `AnimatedVisibility`，退场直接销毁 `Dialog`；不支持拖动关闭，遮罩无退出淡出。
+11. `NetClashBusyDialog` 与其他忙碌遮罩（`CreatingOverlay`、`ProcessingOverlay`、`ExportProgressOverlay`）仍为普通 Dialog / 条件渲染，无显式过渡；忙碌文案变化硬切。
+12. `NetClashSnackbarHost` 已统一浮动卡片外观，但提示条出现/消失无显式淡入/位移过渡。
 
 **D. 列表与状态切换**
 
-12. 所有 `LazyColumn` / `LazyVerticalGrid` 均未使用 `Modifier.animateItem`，增删、排序、重排全部瞬跳。
+12. 所有 `LazyColumn` / `LazyVerticalGrid` 均未使用 `Modifier.animateItem`，增删、排序、重排全部瞬跳（配置页、日志、文件、分应用、代理排序均如此）。
 13. `loading → content → empty` 普遍是 `when` / `if` 硬切（日志列表、文件管理、分应用代理、外部资源、日志详情等）。
 14. 文件目录进入/返回时列表与标题瞬切，没有前进/后退方向。
 
 **E. 页面细节**
 
-15. 代理页 `ModeSelector` 选中白底瞬移；无滑动指示器。
-16. 代理节点选中态勾选、背景、文字颜色瞬变；列表/网格视图切换瞬切；排序重排瞬跳；排序/分组下拉触发箭头不旋转。
+15. 代理页 `ModeSelector` 为 `surfaceCanvas` 轨道 + 三段 `surfaceCard` 白底胶囊，选中态直接出现/消失，无滑动指示器；`GroupCard` 的 `expand_more` 不随菜单展开旋转。
+16. 代理节点选中态背景、文字颜色瞬变；列表/网格视图切换瞬切；排序重排瞬跳；`NodeViewToggle` 已改纯图标，无过渡。
 17. `ScrollEdgeFades` 上/下边缘渐隐条件渲染，瞬现瞬灭。
 18. 分应用代理搜索栏条件渲染瞬现瞬灭；应用图标占位块 → 图标硬切。
 19. 文件管理忙碌 `LinearProgressIndicator` 插在布局流里，出现时推动内容跳动。
 20. 实时日志新消息逐条出现（保持不逐条动画是对的），但加载→内容→空状态硬切；无“回到底部”提示。
 21. 外部资源更新按钮图标 ↔ 进度圈硬切。
 22. 主题切换（`NetClashTheme` 替换 palette）整页颜色瞬变，无过渡。
+23. 首页连接主卡：已连接/未连接两套渐变配色、按钮配色、状态胶囊直接切换；公网出口抽屉、延迟检测行、下拉刷新之间无统一过渡；延迟结果批量刷新无过渡（保持不动是对的，仅等级色可过渡）。
 
 **F. 体系与质量**
 
-23. 无“减少动效/动画缩放为 0”的显式降级设计；Compose 会按系统缩放压短时长，但空间位移、弹簧回弹、列表动画会直接变成“瞬移”或仍保留位移意图，缺少统一策略。
-24. 无共享动画封装，后续每个页面自行写 `AnimatedVisibility` / `Crossfade` 容易再次分裂。
-25. `app/build.gradle.kts` 未显式声明 `androidx.compose.animation`（目前经 foundation/material3 传递可用）；正式引入 `AnimatedContent` / `AnimatedVisibility` / `animateItem` 前应显式加入依赖，避免版本漂移。
+25. 无“减少动效 / 动画缩放为 0”的统一降级设计：首页公转仅在 `remember` 时读一次系统缩放，无法响应运行中切换；卡片、弹窗、抽屉等也未统一降级；Compose 自身会按 `MotionDurationScale` 缩短时长，但空间位移/弹簧仍需要显式语义降级。
+26. 无共享动画封装：目前 `NetClashBottomSheet` 直接写 `AnimatedVisibility`、`NetClashSwitch` 用 `animateDpAsState(fastEffectsSpec)`、首页直接写 `rememberInfiniteTransition`，后续各页面继续自行写会导致参数分裂。
+27. `app/build.gradle.kts` 未显式声明 `androidx.compose.animation`（当前经 foundation/material3 传递可用，`BottomSheet`、`Switch` 已在使用）；正式铺开 `AnimatedContent` / `animateItem` 前应显式加入依赖，避免版本漂移。
+
+### 2.3 2026-12-20 复审结论
+
+本次按最新代码重新核对，原方案的方向与 Token 体系仍然成立，但现状描述和部分配方需要纠正：
+
+| 类别 | 结论 |
+| --- | --- |
+| 原方案未覆盖的新组件 | `NetClashBottomSheet`（公网出口抽屉）、`NetClashSnackbarHost`（全站提示条）、首页 `pullToRefresh`、连接卡轨道公转；已补入 §4.4 与各模块规格 |
+| 已过时的现状 | 首页已删除独立流量卡片，延迟检测右上按钮已移除并改为下拉刷新；弹窗不再是单一 `NetClashDialog`，而是选项/操作/表单/确认/忙碌五种入口；配置页当前配置已改为蓝色渐变主卡；下拉菜单已去掉对勾、选中态改为浅蓝底；策略组行已拆出左侧图标槽；节点视图切换按钮已是纯图标 |
+| 新发现的缺口 | 底部抽屉只有入场没有退场；提示条无进出场；下拉刷新指示器仍沿用 M3 形态；首页公转只在 `remember` 时读取动画缩放；弹窗、抽屉、Snackbar 没有共享进出场 Host |
+| 优先级调整 | 阶段 1 增加底部抽屉退场与提示条动效；阶段 3 增加首页公转纳入 `LocalReducedMotion` 与下拉指示器校对；其余阶段顺序不变 |
+| 暂不动 | 首页流量/延迟数值、日志流新消息、下拉刷新手势本身、Activity 系统转场，保持“高频数据不做逐项动画、系统转场不改造”的原则 |
 
 ---
 
@@ -178,7 +195,11 @@
 | 内容状态互换（加载↔内容↔空） | `AnimatedContent` 交叉淡出 `tween(160, Standard)`，带 4dp 轻微上移可选 | 直接切换或 80ms 淡入 |
 | 列表项增删/重排 | `animateItem(placementSpec = spring(0.8, 380), fadeIn/Out = tween(160))` | 位置直接跳转，无淡入 |
 | 弹窗入场/退场 | 遮罩 alpha `180ms Standard`；卡片 alpha + `scale 0.96→1` + `translateY 8dp→0`，`200ms EmphasizedDecelerate`；退场 `140ms EmphasizedAccelerate` 反向至 `scale 0.98`、`alpha 0` | 仅 ≤100ms 淡入/直接切换 |
-| 下拉菜单 | 使用 M3 默认锚点缩放+淡入（约 120–160ms），不另叠加动画 | 直接显示 |
+| 底部抽屉（`NetClashBottomSheet`） | 遮罩 `fade 180ms Standard`；面板 `slideInVertically(220ms EmphasizedDecelerate) + fade 160ms`；退场 `140ms EmphasizedAccelerate` 下滑 + 遮罩淡出，播完再释放 `Dialog` | 直接显隐，无滑动 |
+| 提示条（`NetClashSnackbarHost`） | `FloatingSurface` 淡入 + 上移 `8dp→0`（`160ms Standard`）；退场 `120ms` 淡出 + 下移 `4dp` | 直接显隐或 80ms 淡入 |
+| 下拉刷新指示器（首页） | 保持 M3 `pullToRefresh` 手势与回弹；指示器容器 `surfaceFloating` + `1dp` 白描边 + 蓝色 `accentStrong` 进度；出现/收起让 M3 自身动画处理，不叠加自定义动画 | 保留旋转进度，取消回弹/缩放 |
+| 首页连接卡轨道公转 | 仅已连接时外环圆点匀速顺时针 `360°/5s`（`Linear`），带 6 点递减拖尾 + 8dp 径向光晕；`drawBehind` 读取角度，不重组；`LocalReducedMotion` 时静止 | 圆点停在基准 `-52°`，不绘制拖尾/光晕 |
+| 下拉菜单 | 使用 M3 默认锚点缩放+淡入（约 120–160ms），不另叠加动画；菜单项选中态仅做底色/文字色 `150ms` 过渡 | 直接显示 |
 | 忙碌遮罩/对话框 | 遮罩 `alpha 0→1` 160ms；卡片 `fade + scale 0.96→1` 180ms；文案切换 `Crossfade 120ms` | 直接显示，文案不淡入 |
 | 线性进度条出现（忙碌条） | 覆盖在内容顶部的 2dp 进度条 `alpha 0→1` 160ms，不推挤布局 | 直接显示 |
 | 滚动边缘渐隐 | `alpha 0→1` / `1→0`，`tween(160, Standard)` | 直接显隐 |
@@ -221,7 +242,8 @@ app/src/main/java/com/github/kr328/clash/ui/components/motion/
 ├─ NetClashContentSwap.kt      # 状态切换 / 页面切换预设
 ├─ NetClashAnimatedVisibility.kt # 展开/淡入预设
 ├─ NetClashListItemMotion.kt   # animateItem 预设
-└─ NetClashDialogHost.kt       # 统一弹窗/忙碌遮罩进出场
+├─ NetClashDialogHost.kt       # 统一弹窗 / 底部抽屉 / 忙碌遮罩进出场
+└─ NetClashSnackbarMotion.kt   # 提示条进出场装饰
 ```
 
 ### 5.2 `Motion.kt` 扩展示意
@@ -271,7 +293,8 @@ val LocalReducedMotion = compositionLocalOf { false }
 | `NetClashContentSwap(targetKey, direction?, content)` | loading/content/empty 与 Tab 切换 | 基于 `AnimatedContent`；支持 `direction`（-1/0/+1）；`SizeTransform(clip = false)`；`LocalReducedMotion` 时退化为直接切换/淡入 |
 | `NetClashAnimatedVisibility` 预设 | 搜索栏、错误文案、进度条 | 默认入场 `fadeIn + expandVertically`，退场 `fadeOut + shrinkVertically` |
 | `Modifier.netClashListItemMotion(enabled = true)` | 列表增删重排 | 包装 `animateItem`；批量筛选/排序只保留 `placementSpec`，禁用淡入避免整屏闪烁 |
-| `NetClashDialogHost` / `NetClashBusyOverlay` | 统一弹窗与遮罩 | 两阶段退出：先播放退场再移除内容；遮罩与卡片分开动画；不拦截无关输入（忙碌态除外，业务需要） |
+| `NetClashDialogHost` / `NetClashBusyOverlay` | 统一弹窗、底部抽屉与遮罩 | 两阶段退出：先播放退场再移除内容；遮罩与卡片分开动画；`NetClashBottomSheet` 接入同一退出时序；不拦截无关输入（忙碌态除外，业务需要） |
+| `NetClashSnackbarMotion` | 提示条入场/退场 | 仅动 `alpha` / `translationY`，不改宽度；减少动效时直接显隐 |
 
 ### 5.4 依赖
 
@@ -346,21 +369,24 @@ val LocalReducedMotion = compositionLocalOf { false }
 
 **Dialog / 弹窗**
 
-- 统一由 `NetClashDialog`（内部改用 `NetClashDialogHost`）承载，所有页面不直接使用 `AlertDialog` / `Dialog`。
+- 统一由当前弹窗组件（`NetClashOptionDialog` / `NetClashActionDialog` / `NetClashFormDialog` / `NetClashConfirmDialog` / `NetClashBusyDialog`）承载，内部卡片统一经 `NetClashDialogHost` 处理进出场，所有页面不直接使用 `AlertDialog` / 裸 `Dialog`。
+- 四类弹窗（选项、操作列表、表单、确认）共用同一卡片材质与进出场，不各自实现动画。
 - 入场：遮罩 180ms `Standard`；卡片 `alpha 0→1`、`scale 0.96→1`、`translateY 8dp→0`，200ms `EmphasizedDecelerate`。
 - 退场：需完整播放后再移除（条件组合的弹窗由 Host 内部持有可见状态）；140ms `EmphasizedAccelerate`，`alpha→0`、`scale→0.98`。
-- 忙碌对话框（`ProfilesScreen.BusyDialog` 抽为公共 `NetClashBusyDialog`）：与普通弹窗同一入场规格；进度文案变化 `Crossfade 120ms`；不可点击外部/返回，保持现有行为。
-- `RadioOptionDialog`、`TextInputDialog`、`ListInputDialog`、`OptionDialog`、`ThemeDialog` 等复用统一 Host 动效，不各自实现。
+- 忙碌对话框（`NetClashBusyDialog`）：与普通弹窗同一入场规格；进度文案变化 `Crossfade 120ms`；不可点击外部/返回，保持现有行为。
+- 底部抽屉（`NetClashBottomSheet`）：补齐退场；遮罩与面板共用 `NetClashDialogScrim` 颜色（浅 42% / 暗 56%）；面板退出先播完 140ms 再关闭 `Dialog`。
+- `RadioOptionDialog`、`ThemeDialog`、`NetworkSettingsScreen` 选项弹窗、`SettingRows` 输入弹窗、`PropertiesScreen` / `FilesScreen` / `LogsScreen` 等调用点已迁移为上述类型，复用统一 Host 动效。
 
 **Dropdown 菜单（`NetClashDropdownMenu.kt`）**
 
-- 继续使用 M3 `DropdownMenu` 自带锚点缩放+淡入；不叠加自定义动画。
-- 触发按钮若带箭头（分组选择、排序等），箭头随展开旋转 `0°→180°`，`180ms Standard`。
-- 菜单项内勾选图标 `Crossfade 120ms`；禁用项透明度保持 38%。
+- 菜单容器继续使用 M3 `DropdownMenu` 自带锚点缩放+淡入；不叠加自定义动画。
+- 菜单项选中态仅用 `surfaceSelected` 底 + `accentStrong` SemiBold 表达（无对勾），切换时做 `150ms` 底色/文字色过渡。
+- 触发按钮若带箭头（策略组选择、排序等），箭头随展开旋转 `0°→180°`，`180ms Standard`。
+- 自定义 `leadingSlotSize / leadingGap / offset`（策略组菜单 28 / 12 / -18dp）保持布局稳定，选中态变化不改变任何槽位宽度。
 
 **TextField（`NetClashTextField.kt`）**
 
-- 聚焦描边颜色 `150ms`；错误状态描边/辅助文案颜色 `120ms`。
+- 当前为下划线样式（无外框/填充）：聚焦时底线颜色 `150ms` 过渡到 `accent`，错误状态底线与标签 `120ms` 过渡到 `error`。
 - 错误提示出现/消失使用 `AnimatedVisibility(fade + expandVertically, 140ms)`，避免弹跳。
 - 光标闪烁沿用系统默认。
 
@@ -372,43 +398,56 @@ val LocalReducedMotion = compositionLocalOf { false }
 
 ### 6.4 首页（`ui/home/HomeScreen.kt`）
 
-- 连接状态切换：
-  - 状态图标容器底色、图标着色、按钮容器色/文字色：`animateColorAsState`，200ms `Standard`。
-  - 按钮文案切换用 `Crossfade 150ms`；高度固定 `52dp`，防止宽度/高度跳动。
-  - `state.busy` 时在按钮内显示 16dp 进度圈 + 文案（“连接中…”），露出进度反馈；需新增一条字符串；无进度体系时至少禁用态 alpha 过渡。
-- 流量卡片：数值每秒变化，**不对数字做动画**；仅“运行中/未运行”引起的颜色变化做 200ms 过渡。
+- 连接主卡（蓝色渐变主卡）：
+  - 已连接 / 未连接两套渐变底、按钮反色、状态胶囊、配置/流量信息条颜色：`animateColorAsState` 或 `drawBehind` 颜色过渡，200ms `Standard`；卡片高度、图标位置不变。
+  - 状态徽章中心电源图标与按钮图标：保留尺寸固定，颜色/底色过渡 160ms；`state.busy` 时按钮图标替换为 16dp 进度圈并禁用文案切换不做宽度动画。
+  - 轨道圆点公转：保持“已连接时 5s 匀速顺时针 + 6 点拖尾 + 8dp 光晕”，属于页面状态指示动效，纳入 `LocalReducedMotion` 统一管理；系统动画缩放运行中变为 0 时立即停转并停在基准 `-52°`，不绘制拖尾。
+  - 当前配置名与流量数值每秒刷新，**不对数字做动画**；配置名/节点名/IP 文本变化不做逐字动画。
+  - 公网出口入口（节点名 / IP 列）保留 ripple，不另加按压缩放；打开底部抽屉走 `NetClashBottomSheet` 动效（见 §6.3）。
+- 公网出口底部抽屉：
+  - 入场沿用遮罩 `fade 180ms` + 面板 `slide 220ms / fade 160ms`；补齐同样的退场（140ms）后再释放。
+  - 内容 5 行只读信息不做逐行入场动画；`-` 占位与数值变化直接替换；数据仅在已连接时查询，断开清空不做消失动画。
+- 延迟检测卡：
+  - 移除右上检测按钮后，仅保留标题行 + 4 行品牌图标结果；行状态值 `…` / `ms` / 失败原因直接替换，不做逐行缩放或数字滚动。
+  - 结果颜色按等级切换用 `150ms` 颜色过渡；图标块与标题保持静态。
+  - 检测中不额外禁用页面滚动；用户可随时下拉刷新打断（新请求取消旧请求）。
+- 下拉刷新：
+  - 延续 M3 `Modifier.pullToRefresh` 手势与回弹参数，不重写手势；`isRefreshing = state.refreshing`，指示器固定在顶栏下方居中。
+  - 指示器配色已对齐 NetClash（`surfaceFloating` 容器 + `accentStrong` 进度），后续若 M3 默认形态差异明显，再替换为 `FloatingSurface` 外壳 + 16dp 蓝色进度圈；不叠加缩放弹入。
+  - 下拉过程只显示指示器，不触发内容位移/缩放；刷新完成等 `latencyJob` 与 `publicEgressJob` 结束再收起。
+  - `LocalReducedMotion` 时保留旋转进度作为必要状态，取消异常回弹。
 - 回顶：`LaunchedEffect(scrollToTopTick)` 内 `animateScrollTo(0)` 使用 `tween(280, Standard)`；已在顶部直接跳过。
-- Snackbar 沿用 M3 默认进出场，位置保持悬浮导航上方。
+- 提示条（`NetClashSnackbarHost`）：统一由 `NetClashSnackbarHost` 承载，使用 `FloatingSurface` 圆角卡片，入场 `fade + slideY 8dp` 160ms、退场 120ms；位置保持悬浮导航上方。
 
 ### 6.5 代理页（`ui/proxy/ProxyScreen.kt`）
 
 - 初始 `loading → 内容`：内容区 `alpha 0→1` 160ms；避免加载完成瞬间的空白硬切；顶部操作与卡片不位移。
-- 模式选择器（`ModeSelector`）：改用 `NetClashSlidingIndicator`：
+- 模式选择器（`ModeSelector`）当前为 `surfaceCanvas` 胶囊轨道 + 选中段 `surfaceCard` 白底胶囊：改用 `NetClashSlidingIndicator`：
   - 白色选中胶囊在三个分段间滑动，`defaultSpatialSpec` 头边 / `fastSpatialSpec` 尾边（或统一 200ms `Standard` 更克制的方案二选一，实测后定）。
-  - 文字颜色 `150ms`；切换时 `haptics.tick()`。
-  - 禁用态 alpha 动画化 150ms。
-- 分组选择器：选中文本颜色 `150ms`；`ic_expand_more` 随菜单展开旋转 `180ms`。
+  - 文字颜色由 `textSecondary` / `textPrimary` 过渡到 `accentStrong` SemiBold，`150ms`；切换时 `haptics.tick()`。
+- 策略组行（`GroupCard`）：左侧 emoji/兜底图标槽与右侧两行文字保持静态；选中组名颜色 `150ms`；右侧 `30dp` 浅蓝圆内的 `expand_more` 随菜单展开旋转 `0°→180°`（`180ms Standard`）；整行点击保留 ripple。
 - 节点列表 / 网格视图切换：
   - 外层用 `NetClashContentSwap`（key = `compactNodes`），交叉淡出 180ms；**不做尺寸变换动画**，避免 Card 高度跳变。
   - 切换后滚动位置归零逻辑保留（现有 `LaunchedEffect`）。
 - 节点选中态：
   - 行/磁贴背景、标题颜色 `animateColorAsState` 150ms。
-  - 选中勾选图标 `scale 0.7→1 + fade` 140ms；取消选中直接淡出 100ms。
   - 延迟徽标：无有效延迟时仍直接省略（不放占位）；数据批量刷新时**只让徽标底色随等级变色过渡**，数字文本不逐项动画。
 - 排序变更：列表项使用 `Modifier.animateItem(placementSpec = spring(0.8f, 380f), fadeInSpec = null, fadeOutSpec = null)`，只做位置平滑，避免整屏淡入。
 - 分组切换：列表内容整体替换，不加逐项动画；保留滚动归零与 `selectedGroup` 的加载过渡；总时长控制在 180ms 内。
 - `ScrollEdgeFades`：改为始终绘制、用 `animateFloatAsState(alpha)` 160ms 过渡，不再条件挂载/卸载；顶部同样逻辑可选补齐。
-- 顶栏“测试延迟”：加载态图标 ↔ 进度圈 `Crossfade 120ms`，尺寸固定 24dp；测试中禁用其他操作的状态色走统一动画。
-- 视图切换按钮（`NodeViewToggle`）：标签/图标 `Crossfade 120ms`；按钮本身 ripple 保留。
+- 视图切换按钮（`NodeViewToggle`）已是 `36dp` 触控区 + `30dp` `surfaceSelected` 浅蓝圆 + `16dp` 图标，保留 ripple；图标随视图切换做 `Crossfade 120ms`，不做旋转。
+- 顶部“测试延迟”属于代理页工具栏操作，加载态图标 ↔ 进度圈 `Crossfade 120ms`，尺寸固定 24dp；测试中禁用其他操作的状态色走统一动画。
 
 ### 6.6 配置页（`ui/profiles/ProfilesScreen.kt`）
 
 - 配置列表：
-  - 列表项使用 `Modifier.animateItem()`：增删、导入、更新完成后重排 200ms，淡入/淡出 160ms；首次进入不做错峰。
-  - 当前配置的容器色、文字色、图标着色 `animateColorAsState` 160ms；“当前”徽标 `fade + scale 0.9→1` 140ms。
+  - 当前配置已独立为蓝色渐变主卡（`ActiveProfileCard`，含用量进度条 / 有效期 / 更新时间），其它配置走「其他配置」行组，导入为两张并排瓦片（`ImportActionsCard`）。
+  - 列表项增删、导入、更新完成后使用 `Modifier.animateItem()` 重排 200ms，淡入/淡出 160ms；首次进入不做错峰。
+  - 当前主卡与其它行的切换：卡片/文字/图标颜色 `animateColorAsState` 160ms；主卡不添加入场缩放，避免与首页主卡抢戏；用量进度条宽度变化用 `animateFloatAsState` 240ms（数值本身不滚动）。
+  - “当前”徽标 `fade + scale 0.9→1` 140ms；文件类配置不显示更新时间，相关文案显隐不做布局动画。
 - 操作按钮（更新/编辑等）：禁用态 alpha 过渡 150ms；按压保留 ripple。
-- 各个弹窗（添加方式、URL、编辑、删除确认）：统一走 `NetClashDialogHost`，入场/退场按 §6.3。
-- 忙碌对话框：统一 `NetClashBusyDialog`；`progressText` 变化 `Crossfade 120ms`，文案长度变化不引起对话框宽度抖动（`widthIn(min = 240dp)`）。
+- 各个弹窗（添加方式、URL、编辑、删除确认）：已统一为 `NetClashActionDialog` / `NetClashFormDialog` / `NetClashConfirmDialog`，入场/退场按 §6.3。
+- 忙碌对话框：`NetClashBusyDialog`；`progressText` 变化 `Crossfade 120ms`，文案长度变化不引起对话框宽度抖动（`widthIn(min = 240dp)`）。
 - 列表菜单按钮：ripple + 菜单 M3 默认动效。
 
 ### 6.7 设置主页、子页与主题
@@ -484,7 +523,7 @@ val LocalReducedMotion = compositionLocalOf { false }
 - 列表过滤：不逐项动画；输入即过滤。可选在查询变化的列表容器上不加任何过渡，保证输入跟手。
 - 全选 / 清除 / 反选 / 排序：
   - 行选中态颜色与勾选图标 `140–160ms`；排序重排用 `animateItem(placementSpec only)`，不做整屏淡入。
-  - 排序/更多菜单沿用 M3 下拉；菜单项单选勾选 `Crossfade 120ms`。
+  - 排序/更多菜单沿用 `NetClashDropdownMenu`；选中项用浅蓝底 + `accentStrong` SemiBold（无对勾），底色/文字色 `150ms` 过渡。
 - 图标加载（`AppRow`）：
   - 占位浅色方块 → 真实图标使用 `Crossfade 140ms`；缓存命中时直接显示，不播放。
 - 离开保存与重启服务：保留现有业务提示；忙碌/进度若有，统一遮挡规格；无则不加。
@@ -553,10 +592,10 @@ val LocalReducedMotion = compositionLocalOf { false }
 
 - `NetClashSwitch` 规格修正与按压反馈。
 - 顶栏返回/操作按压、ripple 边界、加载态 Crossfade、操作胶囊显隐、标题 Crossfade。
-- `NetClashDialog` 迁移到 `NetClashDialogHost`（含完整退场）；抽取 `NetClashBusyDialog`；各页面弹窗统一。
-- `NetClashTextField` 聚焦/错误动效；`DropdownMenu` 箭头旋转与勾选过渡。
+- 弹窗（选项/操作/表单/确认/忙碌）迁移到 `NetClashDialogHost`（含完整退场）；`NetClashBottomSheet` 补齐退场；`NetClashSnackbarHost` 增加进出场。
+- `NetClashTextField` 下划线聚焦/错误动效；`DropdownMenu` 箭头旋转与选中底色过渡。
 - `LinearProgressIndicator` 出现方式统一为顶部覆盖/淡入。
-- 验收：抽测弹窗进出场、开关、TopBar 加载、返回按钮、文本框错误提示。
+- 验收：抽测弹窗进出场、底部抽屉关闭、提示条出现/消失、开关、TopBar 加载、返回按钮、文本框错误提示。
 
 ### 阶段 2：导航壳与页面切换（P0）
 
@@ -568,9 +607,9 @@ val LocalReducedMotion = compositionLocalOf { false }
 
 ### 阶段 3：首页与代理页（P1）
 
-- 首页状态颜色/按钮文案/忙碌态动效。
-- 代理页：模式选择滑动指示器、分组箭头旋转、列表/网格交叉淡出、节点选中与勾选、排序 `animateItem`、边缘渐隐淡入淡出、加载态淡入、测试延迟按钮过渡。
-- 验收：浅/深色下代理模式切换、节点选择、视图切换、排序、测试延迟、滚动边缘渐隐。
+- 首页连接主卡状态配色/按钮配色过渡；轨道公转接入 `LocalReducedMotion`（停转并停止拖尾）；公网出口抽屉进出场；下拉刷新指示器校对；延迟结果颜色过渡与提示条动效。
+- 代理页：模式选择滑动指示器（灰轨道 + 白胶囊）、策略组箭头旋转、列表/网格交叉淡出、节点选中与延迟徽标、排序 `animateItem`、边缘渐隐淡入淡出、加载态淡入、纯图标视图切换过渡。
+- 验收：浅/深色下首页连接/断开与下拉刷新、公网出口抽屉、代理模式切换、节点选择、视图切换、排序、滚动边缘渐隐。
 
 ### 阶段 4：列表与数据页（P1）
 
@@ -672,7 +711,10 @@ adb shell dumpsys gfxinfo com.netscope.clash
 | D3 | 主题过渡实现 | 根 View 快照淡出 200ms | 若快照实现复杂或耗内存 → 先做直接切换，作为后续优化 |
 | D4 | 模式选择指示器规格 | 统一 200ms `Standard` 位移（比非对称弹簧更稳） | 非对称 spatial 更“M3E”，实测对比后二选一 |
 | D5 | 实时日志“回到底部”胶囊 | P2 可选增强，需新增字符串 | 不纳入本次也可，仅保留自动跟随逻辑 |
-| D6 | 首页按钮“连接中”内联进度 | 建议加入（需新增字符串） | 若不加，至少保留禁用态过渡 |
+| D6 | 首页按钮“连接中”内联进度 | 已确认：当前 `state.busy` 时按钮内显示 16dp 进度圈，保留并补颜色过渡 | 无需新增文案 |
+| D10 | 底部抽屉退场 | 补齐 140ms 下滑 + 遮罩淡出后再释放 Dialog | 若 Dialog 销毁时序难控制 → 改为常驻透明 Dialog + 可见状态，退场结束时关闭 |
+| D11 | 首页轨道公转与减少动效 | 纳入 `LocalReducedMotion`：系统关闭动画时停转，圆点停在基准 `-52°`，不绘制拖尾 | 若希望公转完全不受系统影响，需用户明确否定无障碍降级（不建议） |
+| D12 | 下拉刷新指示器形态 | 保留 `Modifier.pullToRefresh` 手势，先用 M3 Indicator + NetClash 配色；若视觉仍偏 M3，再替换为 `FloatingSurface` 外壳 + 16dp 进度圈 | 完全自绘手势成本高，不推荐 |
 | D7 | M3 1.5 `MotionScheme` | 保持自管 Token，升级后映射替换 | 不在本方案内升级依赖 |
 | D8 | Activity 转场 | 保留系统默认 | 不纳入自绘转场；白闪问题单独观察 |
 | D9 | 是否提供应用内“动效强度”设置 | 不提供，只跟随系统动画缩放 | 后续有用户反馈再评估 |
@@ -688,14 +730,13 @@ adb shell dumpsys gfxinfo com.netscope.clash
 | 0 | `gradle/libs.versions.toml`、`app/build.gradle.kts` | 显式 `androidx.compose.animation` |
 | 1 | `ui/components/NetClashSwitch.kt` | 滑块 spatial spring、按压/禁用反馈 |
 | 1 | `ui/components/NetClashTopBar.kt` | 按压、ripple 边界、加载 Crossfade、胶囊显隐、标题 Crossfade |
-| 1 | `ui/components/NetClashDialog.kt`、`ui/components/NetClashBusyDialog.kt`（新增） | Host 进出场、统一忙碌弹窗 |
-| 1 | `ui/components/NetClashTextField.kt`、`NetClashDropdownMenu.kt` | 聚焦/错误动效；箭头旋转、勾选过渡 |
+| 1 | `ui/components/NetClashDialog.kt`、`NetClashBottomSheet.kt`、`NetClashSnackbarHost.kt` | Host 进出场、抽屉退场、提示条过渡 |
+| 1 | `ui/components/NetClashTextField.kt`、`NetClashDropdownMenu.kt` | 下划线聚焦/错误动效；箭头旋转、选中底色过渡 |
 | 1 | 各页面弹窗调用点（`profiles/`、`files/`、`properties/`、`settings/`、`logs/`） | 迁移到统一 Dialog Host |
-| 1 | `profiles/ProfilesScreen.kt` | 移除私有 `BusyDialog`，改用公共组件 |
 | 2 | `ui/NetClashApp.kt` | 状态保存、Tab 切换、底部导航修复与图标过渡 |
 | 2 | `ui/home/HomeScreen.kt` | 回顶动画规格 |
-| 3 | `ui/home/HomeScreen.kt` | 状态颜色、按钮文案/忙碌态 |
-| 3 | `ui/proxy/ProxyScreen.kt` | 指示器、节点选中、视图切换、排序列表、边缘渐隐、加载过渡 |
+| 3 | `ui/home/HomeScreen.kt`、`HomeViewModel.kt` | 主卡配色/状态过渡、轨道公转降级、下拉指示器、延迟结果与抽屉 |
+| 3 | `ui/proxy/ProxyScreen.kt` | 分段滑动指示器、策略组箭头、节点选中、视图切换、排序列表、边缘渐隐、加载过渡 |
 | 4 | `ui/profiles/ProfilesScreen.kt` | 列表项动画、当前态过渡 |
 | 4 | `ui/logs/LogsScreen.kt`、`LogcatScreen.kt` | 状态交叉淡出、遮罩过渡（可选回底胶囊） |
 | 4 | `ui/files/FilesScreen.kt` | 目录过渡、标题、忙碌条、列表项、错误动画 |
@@ -711,4 +752,4 @@ adb shell dumpsys gfxinfo com.netscope.clash
 
 ## 12. 实施状态
 
-> 本文档当前为**方案待评审**；尚未修改任何业务代码。评审通过后从“阶段 0”开始，每阶段完成停下给用户验收。
+> 本文档当前为**方案待评审（v1.1 已按 2026-12-20 最新代码复审）**；尚未实施任何动效代码。评审通过后从“阶段 0”开始，每阶段完成停下给用户验收。

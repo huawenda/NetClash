@@ -31,8 +31,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.github.kr328.clash.ui.components.NetClashSnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -203,7 +203,7 @@ fun AccessControlScreen(
                 )
             }
 
-            SnackbarHost(
+            NetClashSnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -288,6 +288,7 @@ private fun SelectionSummaryCard(
                 modifier = Modifier.padding(
                     start = NetClashSpacing.cardPadding,
                     end = NetClashSpacing.cardPadding,
+                    top = NetClashSpacing.sm,
                     bottom = NetClashSpacing.lg,
                 ),
             ) {
@@ -360,7 +361,10 @@ private fun AppsCard(
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(bottom = NetClashSpacing.sm),
+                        contentPadding = PaddingValues(
+                            top = NetClashSpacing.sm,
+                            bottom = NetClashSpacing.sm,
+                        ),
                     ) {
                         itemsIndexed(
                             items = state.apps,
@@ -658,17 +662,6 @@ private fun AccessMenuItem(
     NetClashDropdownMenuItem(
         text = text,
         onClick = onClick,
-        leadingIcon = {
-            if (checked == true) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_check),
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = NetClashPalette.current.accentStrong,
-                )
-            } else {
-                Spacer(Modifier.size(24.dp))
-            }
-        },
+        selected = checked == true,
     )
 }

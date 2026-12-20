@@ -26,8 +26,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.github.kr328.clash.ui.components.NetClashSnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,7 +51,8 @@ import com.github.kr328.clash.common.util.setUUID
 import com.github.kr328.clash.core.Clash
 import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.ui.components.HubRow
-import com.github.kr328.clash.ui.components.NetClashDialog
+import com.github.kr328.clash.ui.components.NetClashConfirmDialog
+import com.github.kr328.clash.ui.components.NetClashFormDialog
 import com.github.kr328.clash.ui.components.NetClashTextField
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
@@ -203,7 +204,7 @@ fun PropertiesRoute(
     }
 
     if (showExitConfirm) {
-        NetClashDialog(
+        NetClashConfirmDialog(
             title = stringResource(R.string.properties_exit_title),
             onDismissRequest = { showExitConfirm = false },
             message = stringResource(R.string.properties_exit_message),
@@ -242,7 +243,7 @@ fun PropertiesScreen(
             containerColor = palette.surfaceCanvas,
             contentWindowInsets = WindowInsets(0),
             snackbarHost = {
-                SnackbarHost(
+                NetClashSnackbarHost(
                     hostState = snackbarHostState,
                     modifier = Modifier
                         .navigationBarsPadding()
@@ -389,7 +390,7 @@ private fun PropertyTextDialog(
     var value by remember(initial) { mutableStateOf(initial) }
     val valid = validator(value)
 
-    NetClashDialog(
+    NetClashFormDialog(
         title = title,
         onDismissRequest = onDismiss,
         onDismiss = onDismiss,

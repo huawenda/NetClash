@@ -25,6 +25,7 @@ internal fun SettingsSection(
     title: String? = null,
     dividers: Boolean = true,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val palette = NetClashPalette.current
@@ -42,7 +43,7 @@ internal fun SettingsSection(
             modifier = Modifier.fillMaxWidth(),
         ) {
             if (!title.isNullOrBlank()) {
-                SectionHeader(title = title)
+                SectionHeader(title = title, trailing = trailing)
             }
             Box(modifier = Modifier.fillMaxWidth()) {
                 CompositionLocalProvider(

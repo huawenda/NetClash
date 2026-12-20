@@ -34,17 +34,25 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.pullToRefresh
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.SnackbarHostState
+import com.github.kr328.clash.ui.components.NetClashSnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,12 +78,22 @@ import com.github.kr328.clash.core.util.trafficTotal
 import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.LocalScrollToTopTick
+import com.github.kr328.clash.ui.splitLeadingEmoji
+import com.github.kr328.clash.ui.components.HubRow
+import com.github.kr328.clash.ui.components.LocalSettingsSectionDividers
+import com.github.kr328.clash.ui.components.NetClashBottomSheet
 import com.github.kr328.clash.ui.components.NetClashTopBar
-import com.github.kr328.clash.ui.components.SectionHeader
+import com.github.kr328.clash.ui.components.SettingRow
+import com.github.kr328.clash.ui.components.SettingsSection
+import com.github.kr328.clash.ui.theme.LATENCY_FAST_MS
+import com.github.kr328.clash.ui.theme.LATENCY_SLOW_MS
 import com.github.kr328.clash.ui.theme.LocalIsDarkTheme
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
+import com.github.kr328.clash.ui.theme.latencyFastColor
+import com.github.kr328.clash.ui.theme.latencyNormalColor
+import com.github.kr328.clash.ui.theme.latencySlowColor
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -86,6 +104,7 @@ fun HomeRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    var showPublicEgress by remember { mutableStateOf(false) }
 
     val vpnPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -111,15 +130,27 @@ fun HomeRoute(
         state = state,
         snackbarHostState = snackbarHostState,
         onToggle = viewModel::toggleConnection,
+        onOpenPublicEgress = { showPublicEgress = true },
+        onRefresh = viewModel::refreshFromPull,
         modifier = modifier,
     )
+
+    if (showPublicEgress) {
+        PublicEgressSheet(
+            state = state,
+            onDismiss = { showPublicEgress = false },
+        )
+    }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     state: HomeUiState,
     snackbarHostState: SnackbarHostState,
     onToggle: () -> Unit,
+    onOpenPublicEgress: () -> Unit,
+    onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
@@ -129,9 +160,15 @@ fun HomeScreen(
             scrollState.animateScrollTo(0)
         }
     }
+    val palette = NetClashPalette.current
+    val pullState = rememberPullToRefreshState()
 
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.pullToRefresh(
+            state = pullState,
+            isRefreshing = state.refreshing,
+            onRefresh = onRefresh,
+        ),
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
         topBar = {
@@ -161,11 +198,22 @@ fun HomeScreen(
                 ConnectionCard(
                     state = state,
                     onToggle = onToggle,
+                    onOpenPublicEgress = onOpenPublicEgress,
                 )
-                TrafficCard(state = state)
+                LatencyCard(state = state)
             }
 
-            SnackbarHost(
+            PullToRefreshDefaults.Indicator(
+                state = pullState,
+                isRefreshing = state.refreshing,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = inner.calculateTopPadding() + NetClashSpacing.sm),
+                containerColor = palette.surfaceFloating,
+                color = palette.accentStrong,
+            )
+
+            NetClashSnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -183,6 +231,7 @@ fun HomeScreen(
 private fun ConnectionCard(
     state: HomeUiState,
     onToggle: () -> Unit,
+    onOpenPublicEgress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = NetClashPalette.current
@@ -191,10 +240,16 @@ private fun ConnectionCard(
     val statusText = stringResource(
         if (running) R.string.home_status_connected else R.string.home_status_disconnected,
     )
-    val statusHintRes = when {
-        running -> R.string.home_status_hint_connected
-        state.profileName == null -> R.string.home_status_hint_no_profile
-        else -> R.string.home_status_hint_ready
+    val unavailableText = stringResource(R.string.home_value_unavailable)
+    val nodeText = when {
+        !running -> statusText
+        state.currentNode != null -> splitLeadingEmoji(state.currentNode).second
+        else -> unavailableText
+    }
+    val ipText = when {
+        state.exitIp != null -> state.exitIp
+        state.publicInfoLoading -> stringResource(R.string.home_exit_ip_loading)
+        else -> unavailableText
     }
     val actionText = stringResource(
         if (running) R.string.home_action_disconnect else R.string.home_action_connect,
@@ -467,26 +522,35 @@ private fun ConnectionCard(
                     }
                 }
                 Spacer(Modifier.width(6.dp))
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(
+                            role = Role.Button,
+                            onClick = onOpenPublicEgress,
+                        ),
+                ) {
                     Text(
-                        text = statusText,
+                        text = nodeText,
                         style = MaterialTheme.typography.headlineMedium.copy(
-                            fontSize = 30.sp,
-                            lineHeight = 36.sp,
+                            fontSize = 26.sp,
+                            lineHeight = 32.sp,
                             fontWeight = FontWeight.Bold,
                         ),
                         color = titleColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(statusHintRes),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = secondaryOnCard,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    if (running) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = ipText,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = secondaryOnCard,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
 
@@ -530,6 +594,22 @@ private fun ConnectionCard(
                         color = profileNameColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.width(NetClashSpacing.md))
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = stringResource(R.string.home_traffic_forwarded),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = profileLabelColor,
+                        maxLines = 1,
+                    )
+                    Spacer(Modifier.height(1.dp))
+                    Text(
+                        text = state.forwardedBytes.trafficTotal(),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = titleColor,
+                        maxLines = 1,
                     )
                 }
             }
@@ -583,63 +663,105 @@ private fun ConnectionCard(
 }
 
 @Composable
-private fun TrafficCard(
+private fun LatencyCard(
     state: HomeUiState,
     modifier: Modifier = Modifier,
 ) {
     val palette = NetClashPalette.current
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = NetClashShapeTokens.card,
-        colors = CardDefaults.cardColors(
-            containerColor = palette.surfaceCard,
-            contentColor = palette.textPrimary,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    SettingsSection(
+        title = stringResource(R.string.home_section_latency),
+        dividers = false,
+        modifier = modifier,
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            SectionHeader(title = stringResource(R.string.home_section_traffic))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = NetClashSpacing.cardPadding,
-                        end = NetClashSpacing.cardPadding,
-                        bottom = NetClashSpacing.cardPadding,
-                    ),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
+        LatencyTarget.entries.forEach { target ->
+            val result = state.latencyResults[target]
+            val valueText = when {
+                state.latencyTesting -> "…"
+                result == null -> stringResource(R.string.home_value_unavailable)
+                result.failure == LatencyFailure.TIMEOUT ->
+                    stringResource(R.string.home_latency_timeout)
+                result.failure == LatencyFailure.UNREACHABLE ->
+                    stringResource(R.string.home_latency_unreachable)
+                result.failure == LatencyFailure.FAILED ->
+                    stringResource(R.string.home_latency_failed)
+                result.latencyMs != null -> "${result.latencyMs} ms"
+                else -> stringResource(R.string.home_value_unavailable)
+            }
+            val valueColor = when {
+                state.latencyTesting || result == null ->
+                    palette.textSecondary
+                result.failure != null -> latencySlowColor()
+                result.latencyMs != null && result.latencyMs <= LATENCY_FAST_MS ->
+                    latencyFastColor()
+                result.latencyMs != null && result.latencyMs <= LATENCY_SLOW_MS ->
+                    latencyNormalColor()
+                else -> latencySlowColor()
+            }
+            val (iconRes, iconColor) = latencyTargetStyle(target)
+            HubRow(
+                title = stringResource(target.labelRes),
+                subtitle = target.host,
+                iconRes = iconRes,
+                iconColor = iconColor,
+                trailing = {
                     Text(
-                        text = stringResource(R.string.home_traffic_forwarded),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.textSecondary,
+                        text = valueText,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = valueColor,
+                        maxLines = 1,
                     )
-                    Spacer(Modifier.height(NetClashSpacing.xs))
-                    Text(
-                        text = state.forwardedBytes.trafficTotal(),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = if (state.running) {
-                            palette.accentText
-                        } else {
-                            palette.textPrimary
-                        },
+                },
+            )
+        }
+    }
+}
+
+private fun latencyTargetStyle(target: LatencyTarget): Pair<Int, Color> = when (target) {
+    LatencyTarget.BAIDU -> R.drawable.ic_brand_baidu to Color(0xFF2932E1)
+    LatencyTarget.TENCENT -> R.drawable.ic_brand_qq to Color(0xFF12B7F5)
+    LatencyTarget.GITHUB -> R.drawable.ic_brand_github to Color(0xFF24292F)
+    LatencyTarget.GOOGLE -> R.drawable.ic_brand_google to Color(0xFF4285F4)
+}
+
+@Composable
+private fun PublicEgressSheet(
+    state: HomeUiState,
+    onDismiss: () -> Unit,
+) {
+    val unavailable = stringResource(R.string.home_value_unavailable)
+    val palette = NetClashPalette.current
+    val rows = listOf(
+        stringResource(R.string.home_egress_ipv4) to (state.exitIp ?: unavailable),
+        stringResource(R.string.home_egress_ipv6) to (state.publicIpv6 ?: unavailable),
+        stringResource(R.string.home_egress_isp) to (state.publicIsp ?: unavailable),
+        stringResource(R.string.home_egress_asn) to (state.publicAsn ?: unavailable),
+        stringResource(R.string.home_egress_location) to (state.publicLocation ?: unavailable),
+    )
+
+    NetClashBottomSheet(
+        title = stringResource(R.string.home_section_public_egress),
+        onDismissRequest = onDismiss,
+    ) {
+        CompositionLocalProvider(LocalSettingsSectionDividers provides false) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                rows.forEachIndexed { index, (label, value) ->
+                    if (index > 0) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(
+                                horizontal = NetClashSpacing.rowHorizontal,
+                            ),
+                            thickness = 1.dp,
+                            color = palette.divider,
+                        )
+                    }
+                    SettingRow(
+                        label = label,
+                        value = value,
                     )
                 }
-                Spacer(Modifier.width(NetClashSpacing.md))
-                Text(
-                    text = stringResource(
-                        if (state.running) {
-                            R.string.home_traffic_hint_connected
-                        } else {
-                            R.string.home_traffic_hint_idle
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.textSecondary,
-                )
             }
         }
     }
 }
+

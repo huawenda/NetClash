@@ -41,8 +41,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.github.kr328.clash.ui.components.NetClashSnackbarHost
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -88,10 +88,11 @@ import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
+import com.github.kr328.clash.ui.components.NetClashActionDialog
 import com.github.kr328.clash.ui.components.NetClashBusyDialog
-import com.github.kr328.clash.ui.components.NetClashDialog
-import com.github.kr328.clash.ui.components.NetClashDialogActionRow
-import com.github.kr328.clash.ui.components.NetClashDialogDivider
+import com.github.kr328.clash.ui.components.NetClashConfirmDialog
+import com.github.kr328.clash.ui.components.NetClashDialogAction
+import com.github.kr328.clash.ui.components.NetClashFormDialog
 import com.github.kr328.clash.ui.components.NetClashTextField
 import com.github.kr328.clash.ui.components.NetClashDropdownMenu
 import com.github.kr328.clash.ui.components.NetClashDropdownMenuItem
@@ -342,7 +343,7 @@ fun ProfilesScreen(
                     }
                 }
             }
-            SnackbarHost(
+            NetClashSnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -427,8 +428,8 @@ private fun ProfileRow(
     val context = LocalContext.current
     val meta = profileMetaText(profile)
     val urlType = profile.type == Profile.Type.Url
-    val updatedLabel = remember(profile.updatedAt, now, context) {
-        if (profile.updatedAt > 0L) {
+    val updatedLabel = remember(profile.type, profile.updatedAt, now, context) {
+        if (profile.type != Profile.Type.File && profile.updatedAt > 0L) {
             (now - profile.updatedAt).coerceAtLeast(0L).elapsedIntervalString(context)
         } else {
             null
@@ -468,12 +469,12 @@ private fun ProfileRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 72.dp)
+                .heightIn(min = NetClashSpacing.rowMinHeightCompact)
                 .padding(
                     start = NetClashSpacing.lg,
                     end = 4.dp,
-                    top = 12.dp,
-                    bottom = 12.dp,
+                    top = NetClashSpacing.sm,
+                    bottom = NetClashSpacing.sm,
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -644,8 +645,8 @@ private fun ActiveProfileCard(
     var menuExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val meta = profileMetaText(profile)
-    val updatedLabel = remember(profile.updatedAt, now, context) {
-        if (profile.updatedAt > 0L) {
+    val updatedLabel = remember(profile.type, profile.updatedAt, now, context) {
+        if (profile.type != Profile.Type.File && profile.updatedAt > 0L) {
             (now - profile.updatedAt).coerceAtLeast(0L).elapsedIntervalString(context)
         } else {
             null
@@ -930,16 +931,16 @@ private fun ImportActionsCard(
                     .fillMaxWidth()
                     .height(IntrinsicSize.Min)
                     .padding(
-                        start = NetClashSpacing.md,
-                        end = NetClashSpacing.md,
+                        start = NetClashSpacing.lg,
+                        end = NetClashSpacing.lg,
+                        top = NetClashSpacing.sm,
                         bottom = NetClashSpacing.md,
                     ),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(NetClashSpacing.md),
             ) {
                 ImportActionTile(
                     iconRes = R.drawable.ic_link,
                     title = stringResource(R.string.profiles_add_url),
-                    subtitle = stringResource(R.string.profiles_import_url_subtitle),
                     enabled = enabled,
                     onClick = onAddUrl,
                     modifier = Modifier
@@ -949,7 +950,6 @@ private fun ImportActionsCard(
                 ImportActionTile(
                     iconRes = R.drawable.ic_file,
                     title = stringResource(R.string.profiles_add_file),
-                    subtitle = stringResource(R.string.profiles_import_file_subtitle),
                     enabled = enabled,
                     onClick = onAddFile,
                     modifier = Modifier
@@ -965,7 +965,6 @@ private fun ImportActionsCard(
 private fun ImportActionTile(
     iconRes: Int,
     title: String,
-    subtitle: String,
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1009,14 +1008,6 @@ private fun ImportActionTile(
             text = title,
             style = MaterialTheme.typography.titleSmall,
             color = palette.textPrimary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = palette.textSecondary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -1106,34 +1097,28 @@ private fun AddProfileDialog(
     onFile: () -> Unit,
     onMore: () -> Unit,
 ) {
-    NetClashDialog(
+    NetClashActionDialog(
         title = stringResource(R.string.profiles_add),
         onDismissRequest = onDismiss,
-        onDismiss = onDismiss,
-        contentBleed = true,
-        content = {
-            Column {
-                NetClashDialogActionRow(
-                    text = stringResource(R.string.profiles_add_url),
-                    onClick = onUrl,
-                )
-                NetClashDialogDivider()
-                NetClashDialogActionRow(
-                    text = stringResource(R.string.profiles_add_file),
-                    onClick = onFile,
-                )
-                NetClashDialogDivider()
-                NetClashDialogActionRow(
-                    text = stringResource(R.string.profiles_add_more),
-                    onClick = onMore,
-                )
-            }
-        },
+        actions = listOf(
+            NetClashDialogAction(
+                label = stringResource(R.string.profiles_add_url),
+                onClick = onUrl,
+            ),
+            NetClashDialogAction(
+                label = stringResource(R.string.profiles_add_file),
+                onClick = onFile,
+            ),
+            NetClashDialogAction(
+                label = stringResource(R.string.profiles_add_more),
+                onClick = onMore,
+            ),
+        ),
     )
 }
 
 @Composable
-private fun UrlProfileDialog(
+internal fun UrlProfileDialog(
     onDismiss: () -> Unit,
     onConfirm: (name: String, url: String) -> Unit,
 ) {
@@ -1143,7 +1128,7 @@ private fun UrlProfileDialog(
     val urlValid = url.isBlank() || isHttpUrl(url)
     val canConfirm = url.isNotBlank() && urlValid
 
-    NetClashDialog(
+    NetClashFormDialog(
         title = stringResource(R.string.profiles_dialog_url_title),
         onDismissRequest = onDismiss,
         onDismiss = onDismiss,
@@ -1194,7 +1179,7 @@ private fun EditProfileDialog(
     val intervalValid = intervalText.isBlank() || (intervalValue != null && intervalValue >= 15L)
     val canConfirm = nameValid && sourceValid && intervalValid
 
-    NetClashDialog(
+    NetClashFormDialog(
         title = stringResource(R.string.profiles_edit_title),
         onDismissRequest = onDismiss,
         onDismiss = onDismiss,
@@ -1246,7 +1231,7 @@ private fun DeleteProfileDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    NetClashDialog(
+    NetClashConfirmDialog(
         title = stringResource(R.string.profiles_delete_title),
         onDismissRequest = onDismiss,
         message = stringResource(R.string.profiles_delete_message, profile.name),
@@ -1283,7 +1268,7 @@ private fun profileTypeLabelRes(type: Profile.Type): Int = when (type) {
     Profile.Type.External -> R.string.profiles_type_external
 }
 
-private fun queryDisplayName(context: Context, uri: Uri): String? {
+internal fun queryDisplayName(context: Context, uri: Uri): String? {
     val name = runCatching {
         context.contentResolver.query(
             uri,

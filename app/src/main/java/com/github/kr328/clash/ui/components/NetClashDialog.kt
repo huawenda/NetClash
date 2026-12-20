@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,15 +21,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -46,39 +48,261 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.github.kr328.clash.R
+import com.github.kr328.clash.ui.icons.AutoMirroredIcon
 import com.github.kr328.clash.ui.theme.LocalIsDarkTheme
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 
+private val DialogHorizontalPadding = 20.dp
+private val DialogMaxWidth = 340.dp
+private val DialogOuterPadding = 28.dp
+
 /**
- * 统一 Telegram 风格弹窗：
- * - 20dp 圆角白卡、最大宽 340dp、无阴影
- * - 标题居中，说明居中，内容区默认左右 20dp 内边距（列表类可用 [contentBleed] 铺满）
- * - 底部操作栏整宽分栏，顶部与栏间 1dp 分隔线，文字 16sp SemiBold
- * - 卡片内容超出屏幕时可内部滚动，键盘弹出时整体上移
+ * NetClash 弹窗体系（3 种类型）：
+ * - [NetClashOptionDialog]：单选列表弹窗（选项列表 + 右侧单选圈，无底部按钮）
+ * - [NetClashFormDialog]：输入/表单弹窗（下划线输入框 + 主色/中性纵向胶囊按钮）
+ * - [NetClashConfirmDialog]：二次确认弹窗（居中标题与说明 + 中性胶囊按钮，破坏性操作为红字）
+ * - [NetClashActionDialog]：操作列表弹窗（列表行 + 右侧箭头，无底部按钮）
  */
 @Composable
-internal fun NetClashDialog(
+internal fun <T> NetClashOptionDialog(
+    title: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onDismissRequest: () -> Unit,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val palette = NetClashPalette.current
+
+    NetClashDialogCard(
+        title = title,
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+    ) {
+        Spacer(Modifier.height(16.dp))
+        options.forEachIndexed { index, (value, label) ->
+            if (index > 0) {
+                NetClashDialogDivider(
+                    modifier = Modifier.padding(start = DialogHorizontalPadding),
+                )
+            }
+            val isSelected = value == selected
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .selectable(
+                        selected = isSelected,
+                        enabled = enabled,
+                        role = Role.RadioButton,
+                        onClick = { onSelect(value) },
+                    )
+                    .padding(horizontal = DialogHorizontalPadding, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = label,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (enabled) {
+                        palette.textPrimary
+                    } else {
+                        palette.textPrimary.copy(alpha = 0.38f)
+                    },
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.width(12.dp))
+                NetClashRadioIndicator(
+                    selected = isSelected,
+                    enabled = enabled,
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+/** 操作列表弹窗：标题 + 若干整行操作（右侧箭头），默认无底部取消按钮（点击外部/返回关闭）。 */
+@Composable
+internal fun NetClashActionDialog(
+    title: String,
+    actions: List<NetClashDialogAction>,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val palette = NetClashPalette.current
+
+    NetClashDialogCard(
+        title = title,
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+    ) {
+        Spacer(Modifier.height(14.dp))
+        actions.forEachIndexed { index, action ->
+            if (index > 0) {
+                NetClashDialogDivider(
+                    modifier = Modifier.padding(start = DialogHorizontalPadding),
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 54.dp)
+                    .clickable(
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClick = action.onClick,
+                    )
+                    .padding(horizontal = DialogHorizontalPadding, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = action.label,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (enabled) {
+                        palette.textPrimary
+                    } else {
+                        palette.textPrimary.copy(alpha = 0.38f)
+                    },
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.width(12.dp))
+                AutoMirroredIcon(
+                    resId = R.drawable.ic_chevron_right,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = if (enabled) {
+                        palette.textSecondary
+                    } else {
+                        palette.textSecondary.copy(alpha = 0.38f)
+                    },
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+    }
+}
+
+@Composable
+internal fun NetClashFormDialog(
+    title: String,
+    onDismissRequest: () -> Unit,
+    confirmText: String,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+    confirmEnabled: Boolean = true,
+    onDismiss: (() -> Unit)? = null,
+    dismissText: String? = null,
+    content: @Composable () -> Unit,
+) {
+    NetClashDialogCard(
+        title = title,
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+    ) {
+        Spacer(Modifier.height(18.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = DialogHorizontalPadding),
+        ) {
+            content()
+            Spacer(Modifier.height(26.dp))
+            NetClashPillButton(
+                text = confirmText,
+                onClick = onConfirm,
+                enabled = confirmEnabled,
+                style = NetClashPillStyle.Primary,
+            )
+            Spacer(Modifier.height(12.dp))
+            NetClashPillButton(
+                text = dismissText ?: stringResource(R.string.action_cancel),
+                onClick = onDismiss ?: onDismissRequest,
+                style = NetClashPillStyle.Neutral,
+            )
+            Spacer(Modifier.height(20.dp))
+        }
+    }
+}
+
+@Composable
+internal fun NetClashConfirmDialog(
+    title: String,
+    message: String,
+    onDismissRequest: () -> Unit,
+    confirmText: String,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissText: String? = null,
+    destructive: Boolean = false,
+    confirmEnabled: Boolean = true,
+    onDismiss: (() -> Unit)? = null,
+) {
+    val palette = NetClashPalette.current
+
+    NetClashDialogCard(
+        title = title,
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+    ) {
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = message,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = DialogHorizontalPadding),
+            style = MaterialTheme.typography.bodyMedium,
+            color = palette.textPrimary.copy(alpha = 0.80f),
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(22.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = DialogHorizontalPadding),
+        ) {
+            NetClashPillButton(
+                text = confirmText,
+                onClick = onConfirm,
+                enabled = confirmEnabled,
+                style = if (destructive) {
+                    NetClashPillStyle.Destructive
+                } else {
+                    NetClashPillStyle.AccentOnNeutral
+                },
+            )
+            Spacer(Modifier.height(12.dp))
+            NetClashPillButton(
+                text = dismissText ?: stringResource(R.string.action_cancel),
+                onClick = onDismiss ?: onDismissRequest,
+                style = NetClashPillStyle.Neutral,
+            )
+            Spacer(Modifier.height(20.dp))
+        }
+    }
+}
+
+internal data class NetClashDialogAction(
+    val label: String,
+    val onClick: () -> Unit,
+)
+
+@Composable
+private fun NetClashDialogCard(
     title: String,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    message: String? = null,
-    content: (@Composable () -> Unit)? = null,
-    confirmText: String? = null,
-    onConfirm: (() -> Unit)? = null,
-    confirmEnabled: Boolean = true,
-    destructive: Boolean = false,
-    showDismiss: Boolean = true,
-    dismissText: String? = null,
-    onDismiss: (() -> Unit)? = null,
-    contentBleed: Boolean = false,
+    content: @Composable () -> Unit,
 ) {
     val palette = NetClashPalette.current
     val isDark = LocalIsDarkTheme.current
     val view = LocalView.current
-    val hasConfirm = confirmText != null && onConfirm != null
-    val hasDismiss = showDismiss
-    val hasActions = hasConfirm || hasDismiss
 
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -108,102 +332,43 @@ internal fun NetClashDialog(
                     .fillMaxSize()
                     .imePadding()
                     .systemBarsPadding()
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = DialogOuterPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                Surface(
+                Card(
                     modifier = modifier
-                        .widthIn(max = 340.dp)
+                        .widthIn(max = DialogMaxWidth)
                         .fillMaxWidth()
                         .pointerInput(Unit) {
                             detectTapGestures { }
                         },
-                    shape = NetClashShapeTokens.dialog,
-                    color = palette.surfaceCard,
-                    contentColor = palette.textPrimary,
-                    tonalElevation = 0.dp,
-                    shadowElevation = 0.dp,
+                    shape = NetClashShapeTokens.card,
+                    colors = CardDefaults.cardColors(
+                        containerColor = palette.surfaceCard,
+                        contentColor = palette.textPrimary,
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .verticalScroll(rememberScrollState()),
                     ) {
-                        Spacer(Modifier.height(22.dp))
+                        Spacer(Modifier.height(28.dp))
                         Text(
                             text = title,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 20.dp),
-                            style = MaterialTheme.typography.titleLarge,
+                                .padding(horizontal = DialogHorizontalPadding),
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontSize = 18.sp,
+                                lineHeight = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                            ),
                             color = palette.textPrimary,
                             textAlign = TextAlign.Center,
                         )
-                        if (!message.isNullOrEmpty()) {
-                            Spacer(Modifier.height(if (content != null) 8.dp else 10.dp))
-                            Text(
-                                text = message,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 24.dp),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = palette.textSecondary,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                        if (content != null) {
-                            Spacer(Modifier.height(if (message.isNullOrEmpty()) 18.dp else 16.dp))
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .then(
-                                        if (contentBleed) {
-                                            Modifier
-                                        } else {
-                                            Modifier.padding(horizontal = 20.dp)
-                                        },
-                                    ),
-                            ) {
-                                content()
-                            }
-                        }
-                        if (!contentBleed) {
-                            Spacer(Modifier.height(22.dp))
-                        }
-                        if (hasActions) {
-                            NetClashDialogDivider()
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp),
-                            ) {
-                                if (hasDismiss) {
-                                    NetClashDialogButton(
-                                        text = dismissText ?: stringResource(R.string.action_cancel),
-                                        enabled = true,
-                                        onClick = onDismiss ?: onDismissRequest,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                                if (hasDismiss && hasConfirm) {
-                                    Box(
-                                        modifier = Modifier
-                                            .width(1.dp)
-                                            .fillMaxHeight()
-                                            .background(palette.divider),
-                                    )
-                                }
-                                if (hasConfirm) {
-                                    NetClashDialogButton(
-                                        text = confirmText.orEmpty(),
-                                        enabled = confirmEnabled,
-                                        destructive = destructive,
-                                        onClick = onConfirm ?: {},
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                            }
-                        }
+                        content()
                     }
                 }
             }
@@ -212,47 +377,7 @@ internal fun NetClashDialog(
 }
 
 @Composable
-private fun NetClashDialogButton(
-    text: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    destructive: Boolean = false,
-) {
-    val palette = NetClashPalette.current
-    val contentColor = when {
-        !enabled -> palette.textSecondary.copy(alpha = 0.38f)
-        destructive -> palette.error
-        else -> palette.accentText
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxHeight()
-            .clickable(
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 12.dp),
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-            ),
-            color = contentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
-internal fun NetClashDialogDivider(modifier: Modifier = Modifier) {
+private fun NetClashDialogDivider(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -261,32 +386,58 @@ internal fun NetClashDialogDivider(modifier: Modifier = Modifier) {
     )
 }
 
-/** 弹窗内容中的整行文字操作（如“添加方式”列表），通常配合 `contentBleed = true` 使用。 */
+private enum class NetClashPillStyle {
+    Primary,
+    Neutral,
+    Destructive,
+    AccentOnNeutral,
+}
+
 @Composable
-internal fun NetClashDialogActionRow(
+private fun NetClashPillButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    destructive: Boolean = false,
+    style: NetClashPillStyle,
 ) {
     val palette = NetClashPalette.current
-    val contentColor = when {
-        !enabled -> palette.textSecondary.copy(alpha = 0.38f)
-        destructive -> palette.error
-        else -> palette.accentText
+    val containerColor: Color
+    val contentColor: Color
+    when (style) {
+        NetClashPillStyle.Primary -> {
+            containerColor = if (enabled) palette.accent else palette.accent.copy(alpha = 0.35f)
+            contentColor = Color.White
+        }
+
+        NetClashPillStyle.Neutral -> {
+            containerColor = palette.surfaceCanvas
+            contentColor = if (enabled) palette.textPrimary else palette.textSecondary.copy(alpha = 0.38f)
+        }
+
+        NetClashPillStyle.Destructive -> {
+            containerColor = palette.surfaceCanvas
+            contentColor = if (enabled) palette.error else palette.error.copy(alpha = 0.38f)
+        }
+
+        NetClashPillStyle.AccentOnNeutral -> {
+            containerColor = palette.surfaceCanvas
+            contentColor = if (enabled) palette.accentText else palette.textSecondary.copy(alpha = 0.38f)
+        }
     }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
+            .clip(CircleShape)
+            .background(containerColor)
             .clickable(
                 enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -296,52 +447,9 @@ internal fun NetClashDialogActionRow(
                 fontWeight = FontWeight.SemiBold,
             ),
             color = contentColor,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
-        )
-    }
-}
-
-/** 弹窗内容中的单选项行，配合 `contentBleed = true` 使用。 */
-@Composable
-internal fun NetClashDialogOptionRow(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    val palette = NetClashPalette.current
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .selectable(
-                selected = selected,
-                enabled = enabled,
-                role = Role.RadioButton,
-                onClick = onClick,
-            )
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        NetClashRadioIndicator(
-            selected = selected,
-            enabled = enabled,
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (enabled) {
-                palette.textPrimary
-            } else {
-                palette.textPrimary.copy(alpha = 0.38f)
-            },
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -356,27 +464,30 @@ internal fun NetClashRadioIndicator(
     val alpha = if (enabled) 1f else 0.38f
 
     Canvas(modifier = modifier.size(22.dp)) {
-        val radius = size.minDimension / 2f
+        val strokeWidth = 1.8.dp.toPx()
+        val outerRadius = size.minDimension / 2f - strokeWidth / 2f
+        val activeColor = palette.accent.copy(alpha = alpha)
         if (selected) {
             drawCircle(
-                color = palette.accent.copy(alpha = alpha),
-                radius = radius,
+                color = activeColor,
+                radius = outerRadius,
+                style = Stroke(width = strokeWidth),
             )
             drawCircle(
-                color = Color.White.copy(alpha = alpha),
-                radius = radius * 0.32f,
+                color = activeColor,
+                radius = outerRadius * 0.52f,
             )
         } else {
             drawCircle(
                 color = palette.controlOff.copy(alpha = alpha),
-                radius = radius - 0.8.dp.toPx(),
-                style = Stroke(width = 1.6.dp.toPx()),
+                radius = outerRadius,
+                style = Stroke(width = strokeWidth),
             )
         }
     }
 }
 
-/** 忙碌弹窗：与普通弹窗同一圆角/底色，无操作按钮，禁止返回与点击外部关闭。 */
+/** 忙碌弹窗：与大圆角弹窗同一圆角/底色，无操作按钮，禁止返回与点击外部关闭。 */
 @Composable
 internal fun NetClashBusyDialog(text: String) {
     val palette = NetClashPalette.current
@@ -388,13 +499,14 @@ internal fun NetClashBusyDialog(text: String) {
             dismissOnClickOutside = false,
         ),
     ) {
-        Surface(
-            modifier = Modifier.widthIn(min = 240.dp, max = 280.dp),
-            shape = NetClashShapeTokens.dialog,
-            color = palette.surfaceCard,
-            contentColor = palette.textPrimary,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
+        Card(
+            modifier = Modifier.widthIn(min = 220.dp, max = 280.dp),
+            shape = NetClashShapeTokens.card,
+            colors = CardDefaults.cardColors(
+                containerColor = palette.surfaceCard,
+                contentColor = palette.textPrimary,
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),

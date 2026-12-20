@@ -61,6 +61,16 @@ class ServiceStore(context: Context) {
         defaultValue = "mips"
     )
 
+    var httpProxyHost: String by store.string(
+        key = "http_proxy_host",
+        defaultValue = ""
+    )
+
+    var httpProxyPort: Int by store.int(
+        key = "http_proxy_port",
+        defaultValue = 0
+    )
+
     var dynamicNotification by store.boolean(
         key = "dynamic_notification",
         defaultValue = true

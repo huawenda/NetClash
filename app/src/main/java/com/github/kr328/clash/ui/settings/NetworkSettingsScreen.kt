@@ -21,8 +21,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.github.kr328.clash.ui.components.NetClashSnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,8 +45,7 @@ import com.github.kr328.clash.service.model.AccessControlMode
 import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.components.NetClashTopBar
-import com.github.kr328.clash.ui.components.NetClashDialog
-import com.github.kr328.clash.ui.components.NetClashDialogOptionRow
+import com.github.kr328.clash.ui.components.NetClashOptionDialog
 import com.github.kr328.clash.ui.components.SettingRow
 import com.github.kr328.clash.ui.components.SettingsSection
 import com.github.kr328.clash.ui.components.SwitchRow
@@ -237,7 +236,7 @@ fun NetworkSettingsScreen(
                 }
             }
 
-            SnackbarHost(
+            NetClashSnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -259,22 +258,12 @@ private fun <T> OptionDialog(
     onDismiss: () -> Unit,
     onSelect: (T) -> Unit,
 ) {
-    NetClashDialog(
+    NetClashOptionDialog(
         title = title,
+        options = options,
+        selected = current,
         onDismissRequest = onDismiss,
-        onDismiss = onDismiss,
-        contentBleed = true,
-        content = {
-            Column {
-                options.forEach { (value, label) ->
-                    NetClashDialogOptionRow(
-                        text = label,
-                        selected = current == value,
-                        onClick = { onSelect(value) },
-                    )
-                }
-            }
-        },
+        onSelect = onSelect,
     )
 }
 

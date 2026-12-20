@@ -103,6 +103,11 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
     override fun onDestroy() {
         TunModule.requestStop()
 
+        ServiceStore(this).apply {
+            httpProxyHost = ""
+            httpProxyPort = 0
+        }
+
         StatusProvider.serviceRunning = false
 
         sendClashStopped(reason)
@@ -122,6 +127,14 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
 
     private fun TunModule.open() {
         val store = ServiceStore(self)
+        val localHttp = runCatching { listenHttp() }.getOrNull()
+        if (localHttp != null) {
+            store.httpProxyHost = localHttp.address?.hostAddress.orEmpty()
+            store.httpProxyPort = localHttp.port
+        } else {
+            store.httpProxyHost = ""
+            store.httpProxyPort = 0
+        }
 
         val device = with(Builder()) {
             // Interface address
@@ -200,7 +213,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
 
             // System Proxy
             if (Build.VERSION.SDK_INT >= 29 && store.systemProxy) {
-                listenHttp()?.let {
+                localHttp?.let {
                     setHttpProxy(
                         ProxyInfo.buildDirectProxy(
                             it.address.hostAddress,

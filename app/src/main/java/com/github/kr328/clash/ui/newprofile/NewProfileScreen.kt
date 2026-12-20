@@ -34,8 +34,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.github.kr328.clash.ui.components.NetClashSnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,6 +68,8 @@ import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.SettingDivider
 import com.github.kr328.clash.ui.components.SettingsSection
 import com.github.kr328.clash.ui.icons.AutoMirroredIcon
+import com.github.kr328.clash.ui.profiles.UrlProfileDialog
+import com.github.kr328.clash.ui.profiles.queryDisplayName
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
@@ -88,6 +90,17 @@ fun NewProfileRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     var pendingExternal by remember { mutableStateOf<NewProfileProvider.External?>(null) }
+    var showUrlDialog by remember { mutableStateOf(false) }
+
+    val filePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val displayName = queryDisplayName(context, uri)
+                ?: context.getString(R.string.new_profile_default_name)
+            viewModel.createFile(displayName, uri)
+        }
+    }
 
     val propertiesLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -153,8 +166,8 @@ fun NewProfileRoute(
         onBack = onExit,
         onSelect = { provider ->
             when (provider) {
-                NewProfileProvider.File -> viewModel.createFile()
-                NewProfileProvider.Url -> viewModel.createUrl()
+                NewProfileProvider.File -> filePicker.launch(arrayOf("*/*"))
+                NewProfileProvider.Url -> showUrlDialog = true
                 NewProfileProvider.Qr -> qrLauncher.launch(null)
                 is NewProfileProvider.External -> {
                     pendingExternal = provider
@@ -172,6 +185,16 @@ fun NewProfileRoute(
         },
         modifier = modifier,
     )
+
+    if (showUrlDialog) {
+        UrlProfileDialog(
+            onDismiss = { showUrlDialog = false },
+            onConfirm = { name, url ->
+                showUrlDialog = false
+                viewModel.createUrl(name, url)
+            },
+        )
+    }
 }
 
 @Composable
@@ -192,7 +215,7 @@ fun NewProfileScreen(
             containerColor = palette.surfaceCanvas,
             contentWindowInsets = WindowInsets(0),
             snackbarHost = {
-                SnackbarHost(
+                NetClashSnackbarHost(
                     hostState = snackbarHostState,
                     modifier = Modifier
                         .navigationBarsPadding()

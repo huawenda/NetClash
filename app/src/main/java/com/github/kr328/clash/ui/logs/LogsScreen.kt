@@ -50,7 +50,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.kr328.clash.R
 import com.github.kr328.clash.design.model.LogFile
 import com.github.kr328.clash.ui.components.HubRow
-import com.github.kr328.clash.ui.components.NetClashDialog
+import com.github.kr328.clash.ui.components.NetClashConfirmDialog
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.SectionHeader
 import com.github.kr328.clash.ui.components.SettingDivider
@@ -97,7 +97,7 @@ fun LogsRoute(
     )
 
     if (showDeleteAll) {
-        NetClashDialog(
+        NetClashConfirmDialog(
             title = stringResource(R.string.logs_delete_confirm_title),
             onDismissRequest = { showDeleteAll = false },
             message = stringResource(R.string.logs_delete_confirm_message),

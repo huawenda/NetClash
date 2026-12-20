@@ -31,8 +31,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.github.kr328.clash.ui.components.NetClashSnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,7 +57,7 @@ import com.github.kr328.clash.core.model.LogMessage
 import com.github.kr328.clash.design.model.LogFile
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
-import com.github.kr328.clash.ui.components.NetClashDialog
+import com.github.kr328.clash.ui.components.NetClashConfirmDialog
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
@@ -159,7 +159,7 @@ fun LogcatScreen(
             containerColor = palette.surfaceCanvas,
             contentWindowInsets = WindowInsets(0),
             snackbarHost = {
-                SnackbarHost(
+                NetClashSnackbarHost(
                     hostState = snackbarHostState,
                     modifier = Modifier
                         .navigationBarsPadding()
@@ -248,7 +248,7 @@ fun LogcatScreen(
     }
 
     if (showDeleteConfirm && file != null) {
-        NetClashDialog(
+        NetClashConfirmDialog(
             title = stringResource(R.string.logcat_delete_confirm_title),
             onDismissRequest = { showDeleteConfirm = false },
             message = stringResource(

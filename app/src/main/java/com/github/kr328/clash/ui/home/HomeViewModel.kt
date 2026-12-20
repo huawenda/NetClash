@@ -5,12 +5,20 @@ import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.kr328.clash.R
+import com.github.kr328.clash.core.model.ProxySort
+import com.github.kr328.clash.design.store.UiStore
 import com.github.kr328.clash.remote.Broadcasts
 import com.github.kr328.clash.remote.Remote
+import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.util.startClashService
 import com.github.kr328.clash.util.stopClashService
 import com.github.kr328.clash.util.withClash
 import com.github.kr328.clash.util.withProfile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,20 +26,78 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.net.SocketTimeoutException
+import java.net.URL
 import java.util.UUID
+
+enum class LatencyTarget(
+    val labelRes: Int,
+    val host: String,
+    val url: String,
+) {
+    BAIDU(R.string.home_latency_baidu, "www.baidu.com", "https://www.baidu.com/favicon.ico"),
+    TENCENT(R.string.home_latency_tencent, "www.qq.com", "https://www.qq.com/favicon.ico"),
+    GITHUB(R.string.home_latency_github, "github.com", "https://github.com/favicon.ico"),
+    GOOGLE(R.string.home_latency_google, "www.google.com", "https://www.google.com/generate_204"),
+}
+
+enum class LatencyFailure {
+    TIMEOUT,
+    UNREACHABLE,
+    FAILED,
+}
+
+data class LatencyResult(
+    val latencyMs: Long? = null,
+    val failure: LatencyFailure? = null,
+)
 
 data class HomeUiState(
     val running: Boolean = false,
     val profileName: String? = null,
+    val currentNode: String? = null,
+    val exitIp: String? = null,
+    val publicIpv6: String? = null,
+    val publicIsp: String? = null,
+    val publicAsn: String? = null,
+    val publicLocation: String? = null,
+    val publicInfoLoading: Boolean = false,
+    val latencyResults: Map<LatencyTarget, LatencyResult> = emptyMap(),
+    val latencyTesting: Boolean = false,
+    val refreshing: Boolean = false,
     val forwardedBytes: Long = 0L,
     val busy: Boolean = false,
     val vpnRequest: Intent? = null,
     val messageRes: Int? = null,
 )
 
+private data class PublicEgressInfo(
+    val ipv4: String? = null,
+    val ipv6: String? = null,
+    val isp: String? = null,
+    val asn: String? = null,
+    val location: String? = null,
+)
+
+private data class IpGeoInfo(
+    val isp: String? = null,
+    val asn: String? = null,
+    val location: String? = null,
+)
+
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
+    private val uiStore = UiStore(application)
+    private val serviceStore = ServiceStore(application)
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
+    private var publicEgressJob: Job? = null
+    private var latencyJob: Job? = null
 
     private val observer = object : Broadcasts.Observer {
         override fun onServiceRecreated() = refresh()
@@ -47,6 +113,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         Remote.broadcasts.addObserver(observer)
         viewModelScope.launch {
             refreshNow()
+            var nodeTick = 0
             while (isActive) {
                 delay(TRAFFIC_REFRESH_INTERVAL_MS)
                 if (_state.value.running) {
@@ -54,6 +121,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                         .onSuccess { total ->
                             _state.update { it.copy(forwardedBytes = total) }
                         }
+                    nodeTick++
+                    if (nodeTick >= NODE_REFRESH_INTERVAL_TICKS) {
+                        nodeTick = 0
+                        val node = queryCurrentNode()
+                        if (node != null && node != _state.value.currentNode) {
+                            _state.update { it.copy(currentNode = node) }
+                            requestPublicEgress()
+                            testLatency()
+                        }
+                    }
                 }
             }
         }
@@ -68,6 +145,20 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { refreshNow() }
     }
 
+    fun refreshFromPull() {
+        if (_state.value.refreshing) return
+        viewModelScope.launch {
+            _state.update { it.copy(refreshing = true) }
+            try {
+                refreshNow()
+                latencyJob?.join()
+                publicEgressJob?.join()
+            } finally {
+                _state.update { it.copy(refreshing = false) }
+            }
+        }
+    }
+
     private suspend fun refreshNow() {
         val running = Remote.broadcasts.clashRunning
         val profileName = runCatching { withProfile { queryActive()?.name } }.getOrNull()
@@ -76,14 +167,241 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             0L
         }
+        val node = if (running) queryCurrentNode() else null
+        if (!running) {
+            publicEgressJob?.cancel()
+            publicEgressJob = null
+            latencyJob?.cancel()
+            latencyJob = null
+        }
         _state.update {
-            it.copy(
+            val updated = it.copy(
                 running = running,
                 profileName = profileName,
+                currentNode = node,
                 forwardedBytes = forwarded,
             )
+            if (running) {
+                updated
+            } else {
+                updated.copy(
+                    exitIp = null,
+                    publicIpv6 = null,
+                    publicIsp = null,
+                    publicAsn = null,
+                    publicLocation = null,
+                    publicInfoLoading = false,
+                    latencyResults = emptyMap(),
+                    latencyTesting = false,
+                )
+            }
+        }
+        if (running) {
+            requestPublicEgress()
+        }
+        testLatency()
+    }
+
+    private suspend fun queryCurrentNode(): String? = runCatching {
+        withClash {
+            val names = queryProxyGroupNames(uiStore.proxyExcludeNotSelectable)
+            val groupName = uiStore.proxyLastGroup.takeIf { it in names }
+                ?: names.firstOrNull()
+                ?: return@withClash null
+            val group = queryProxyGroup(groupName, ProxySort.Default)
+            val selected = group.proxies.firstOrNull { it.name == group.now }
+            val raw = selected?.let {
+                if (it.isGroup) it.name else it.title.ifBlank { it.name }
+            } ?: group.now
+            raw.trim().takeIf { it.isNotEmpty() }
+        }
+    }.getOrNull()
+
+    private fun requestPublicEgress() {
+        publicEgressJob?.cancel()
+        if (!_state.value.running) return
+        _state.update { it.copy(publicInfoLoading = true) }
+        publicEgressJob = viewModelScope.launch {
+            val info = fetchPublicEgress()
+            if (isActive && _state.value.running) {
+                _state.update {
+                    it.copy(
+                        exitIp = info.ipv4,
+                        publicIpv6 = info.ipv6,
+                        publicIsp = info.isp,
+                        publicAsn = info.asn,
+                        publicLocation = info.location,
+                        publicInfoLoading = false,
+                    )
+                }
+            }
         }
     }
+
+    fun testLatency() {
+        val running = _state.value.running
+        latencyJob?.cancel()
+        _state.update { it.copy(latencyTesting = true, latencyResults = emptyMap()) }
+        latencyJob = viewModelScope.launch {
+            val proxy = if (running) {
+                val localProxy = awaitLocalHttpProxy()
+                if (!isActive) return@launch
+                if (localProxy == null) {
+                    _state.update { it.copy(latencyTesting = false) }
+                    return@launch
+                }
+                Proxy(Proxy.Type.HTTP, InetSocketAddress(localProxy.first, localProxy.second))
+            } else {
+                Proxy.NO_PROXY
+            }
+            val results = LatencyTarget.entries
+                .map { target ->
+                    async(Dispatchers.IO) {
+                        target to probeLatency(target.url, proxy)
+                    }
+                }
+                .awaitAll()
+                .toMap()
+            if (isActive) {
+                _state.update {
+                    it.copy(
+                        latencyResults = results,
+                        latencyTesting = false,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun probeLatency(url: String, proxy: Proxy): LatencyResult {
+        val startedAt = System.nanoTime()
+        return try {
+            val connection = (URL(url).openConnection(proxy) as HttpURLConnection).apply {
+                connectTimeout = LATENCY_TIMEOUT_MS
+                readTimeout = LATENCY_TIMEOUT_MS
+                requestMethod = "GET"
+                useCaches = false
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "NetClash")
+            }
+            try {
+                connection.responseCode
+                LatencyResult(
+                    latencyMs = (System.nanoTime() - startedAt) / NANOS_PER_MILLI,
+                )
+            } finally {
+                connection.disconnect()
+            }
+        } catch (e: SocketTimeoutException) {
+            LatencyResult(failure = LatencyFailure.TIMEOUT)
+        } catch (e: IOException) {
+            LatencyResult(failure = LatencyFailure.UNREACHABLE)
+        } catch (e: Exception) {
+            LatencyResult(failure = LatencyFailure.FAILED)
+        }
+    }
+
+    private suspend fun fetchPublicEgress(): PublicEgressInfo = coroutineScope {
+        val localProxy = awaitLocalHttpProxy()
+        if (_state.value.running && localProxy == null) {
+            return@coroutineScope PublicEgressInfo()
+        }
+        val proxy = localProxy?.let {
+            Proxy(Proxy.Type.HTTP, InetSocketAddress(it.first, it.second))
+        }
+        val ipv4 = async(Dispatchers.IO) { fetchTextIp(IPV4_ENDPOINTS, proxy) { it.isIpv4() } }
+        val ipv6 = async(Dispatchers.IO) { fetchTextIp(IPV6_ENDPOINTS, proxy) { it.isIpv6() } }
+        val geo = async(Dispatchers.IO) { fetchIpGeo(proxy) }
+        val geoInfo = geo.await()
+        PublicEgressInfo(
+            ipv4 = ipv4.await(),
+            ipv6 = ipv6.await(),
+            isp = geoInfo.isp,
+            asn = geoInfo.asn,
+            location = geoInfo.location,
+        )
+    }
+
+    private suspend fun awaitLocalHttpProxy(): Pair<String, Int>? {
+        repeat(LOCAL_PROXY_WAIT_RETRIES) {
+            val host = runCatching { serviceStore.httpProxyHost }.getOrDefault("")
+            val port = runCatching { serviceStore.httpProxyPort }.getOrDefault(0)
+            if (host.isNotBlank() && port in 1..65535) return host to port
+            if (!_state.value.running) return null
+            delay(LOCAL_PROXY_WAIT_INTERVAL_MS)
+        }
+        return null
+    }
+
+    private suspend fun fetchTextIp(
+        endpoints: List<String>,
+        proxy: Proxy?,
+        validate: (String) -> Boolean,
+    ): String? = withContext(Dispatchers.IO) {
+        for (endpoint in endpoints) {
+            val value = fetchUrlText(endpoint, proxy)?.trim()
+            if (value != null && validate(value)) return@withContext value
+        }
+        null
+    }
+
+    private suspend fun fetchIpGeo(proxy: Proxy?): IpGeoInfo = withContext(Dispatchers.IO) {
+        val body = fetchUrlText(GEO_URL, proxy) ?: return@withContext IpGeoInfo()
+        runCatching {
+            val json = JSONObject(body)
+            if (json.has("success") && !json.optBoolean("success", true)) {
+                return@runCatching IpGeoInfo()
+            }
+            val connection = json.optJSONObject("connection")
+            val isp = connection?.cleanString("isp") ?: connection?.cleanString("org")
+            val asn = connection?.optInt("asn", 0)
+                ?.takeIf { it > 0 }
+                ?.let { "AS$it" }
+            val location = listOfNotNull(
+                json.cleanString("country"),
+                json.cleanString("region"),
+                json.cleanString("city"),
+            ).distinct().joinToString(" · ").takeIf { it.isNotBlank() }
+            IpGeoInfo(
+                isp = isp,
+                asn = asn,
+                location = location,
+            )
+        }.getOrDefault(IpGeoInfo())
+    }
+
+    private fun fetchUrlText(url: String, proxy: Proxy?): String? = runCatching {
+        val opened = if (proxy != null) {
+            URL(url).openConnection(proxy)
+        } else {
+            URL(url).openConnection()
+        }
+        val connection = (opened as HttpURLConnection).apply {
+            connectTimeout = IP_TIMEOUT_MS
+            readTimeout = IP_TIMEOUT_MS
+            requestMethod = "GET"
+            useCaches = false
+            instanceFollowRedirects = true
+            setRequestProperty("Accept", "*/*")
+            setRequestProperty("User-Agent", "NetClash")
+        }
+        try {
+            if (connection.responseCode !in 200..299) return@runCatching null
+            connection.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
+    }.getOrNull()
+
+    private fun JSONObject.cleanString(name: String): String? =
+        optString(name).trim().takeIf { it.isNotEmpty() && it != "null" }
+
+    private fun String.isIpv4(): Boolean = IPV4_REGEX.matches(this)
+
+    private fun String.isIpv6(): Boolean =
+        length in 2..45 &&
+            contains(':') &&
+            all { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' || it == ':' || it == '.' }
 
     fun toggleConnection() {
         if (_state.value.busy) return
@@ -128,5 +446,24 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val TRAFFIC_REFRESH_INTERVAL_MS = 1000L
+        const val NODE_REFRESH_INTERVAL_TICKS = 3
+        const val IP_TIMEOUT_MS = 6000
+        const val LOCAL_PROXY_WAIT_RETRIES = 25
+        const val LOCAL_PROXY_WAIT_INTERVAL_MS = 200L
+        const val LATENCY_TIMEOUT_MS = 4000
+        const val NANOS_PER_MILLI = 1_000_000L
+        const val GEO_URL = "https://ipwho.is"
+        val IPV4_ENDPOINTS = listOf(
+            "https://ipv4.icanhazip.com",
+            "https://v4.ident.me",
+        )
+        val IPV6_ENDPOINTS = listOf(
+            "https://ipv6.icanhazip.com",
+            "https://v6.ident.me",
+        )
+        val IPV4_REGEX = Regex(
+            "^((25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}" +
+                "(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$",
+        )
     }
 }

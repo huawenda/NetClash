@@ -32,8 +32,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.github.kr328.clash.ui.components.NetClashSnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,7 +50,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,6 +65,8 @@ import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
+import com.github.kr328.clash.ui.splitLeadingEmoji
+import com.github.kr328.clash.ui.components.NetClashDropdownContentInset
 import com.github.kr328.clash.ui.components.NetClashDropdownMenu
 import com.github.kr328.clash.ui.components.NetClashDropdownMenuItem
 import com.github.kr328.clash.ui.components.SectionHeader
@@ -202,7 +206,7 @@ fun ProxyScreen(
                 }
             }
 
-            SnackbarHost(
+            NetClashSnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -239,16 +243,7 @@ private fun SortMenu(
                 NetClashDropdownMenuItem(
                     text = stringResource(labelRes),
                     onClick = { onSelect(sort) },
-                    leadingIcon = {
-                        if (current == sort) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_check),
-                                contentDescription = null,
-                            )
-                        } else {
-                            Spacer(Modifier.size(24.dp))
-                        }
-                    },
+                    selected = current == sort,
                 )
             }
         }
@@ -286,7 +281,8 @@ private fun ModeCard(
                 modifier = Modifier.padding(
                     start = NetClashSpacing.cardPadding,
                     end = NetClashSpacing.cardPadding,
-                    bottom = NetClashSpacing.lg,
+                    top = NetClashSpacing.sm,
+                    bottom = NetClashSpacing.md,
                 ),
             )
         }
@@ -306,21 +302,16 @@ private fun ModeSelector(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(40.dp)
+            .height(48.dp)
             .clip(CircleShape)
-            .background(palette.surfaceCanvas)
-            .padding(NetClashSpacing.xs)
-            .alpha(if (enabled) 1f else 0.38f),
-        horizontalArrangement = Arrangement.spacedBy(NetClashSpacing.xs),
+            .background(palette.surfaceCanvas),
     ) {
-        modes.forEach { (item, labelRes) ->
+        modes.forEachIndexed { index, (item, labelRes) ->
             val selected = mode == item
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clip(CircleShape)
-                    .background(if (selected) palette.surfaceCard else Color.Transparent)
                     .selectable(
                         selected = selected,
                         enabled = enabled,
@@ -329,9 +320,25 @@ private fun ModeSelector(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
+                if (selected) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(
+                                start = if (index == 0) NetClashSpacing.xs else 2.dp,
+                                end = if (index == modes.lastIndex) NetClashSpacing.xs else 2.dp,
+                                top = NetClashSpacing.xs,
+                                bottom = NetClashSpacing.xs,
+                            )
+                            .clip(CircleShape)
+                            .background(palette.surfaceCard),
+                    )
+                }
                 Text(
                     text = stringResource(labelRes),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    ),
                     color = if (selected) palette.accentStrong else palette.textSecondary,
                     maxLines = 1,
                 )
@@ -365,67 +372,138 @@ private fun GroupCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        start = NetClashSpacing.cardPadding,
-                        end = NetClashSpacing.cardPadding,
-                        bottom = NetClashSpacing.lg,
-                    ),
+                    .padding(horizontal = NetClashSpacing.cardPadding),
             ) {
+                val groupName = selectedGroup
+                    ?: stringResource(R.string.proxy_group_none)
+                val (groupIcon, groupTitle) = remember(groupName) {
+                    splitLeadingEmoji(groupName)
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
-                        .clip(CircleShape)
-                        .background(palette.surfaceCanvas)
+                        .heightIn(min = NetClashSpacing.minTouchTarget)
                         .clickable(
                             role = Role.Button,
                             onClick = onExpand,
                         )
-                        .padding(horizontal = NetClashSpacing.lg),
+                        .padding(vertical = NetClashSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = selectedGroup
-                            ?: stringResource(R.string.proxy_group_none),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (selectedGroup != null) {
-                            palette.accentStrong
+                    Box(
+                        modifier = Modifier.size(NetClashSpacing.iconTileSize),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        if (groupIcon != null) {
+                            Text(
+                                text = groupIcon,
+                                fontSize = 18.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
                         } else {
-                            palette.textSecondary
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.width(NetClashSpacing.sm))
-                    Icon(
-                        painter = painterResource(R.drawable.ic_expand_more),
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp),
-                        tint = palette.textSecondary,
-                    )
+                            Box(
+                                modifier = Modifier
+                                    .size(NetClashSpacing.iconTileSize)
+                                    .clip(NetClashShapeTokens.iconTile)
+                                    .background(palette.surfaceCanvas),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_route_outlined),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = palette.textSecondary,
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.width(NetClashSpacing.md))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = groupTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (selectedGroup != null) {
+                                palette.accentStrong
+                            } else {
+                                palette.textSecondary
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(R.string.proxy_group_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.width(NetClashSpacing.md))
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(palette.surfaceSelected),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_expand_more),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = palette.accentStrong,
+                        )
+                    }
                 }
                 NetClashDropdownMenu(
                     expanded = expanded,
                     onDismissRequest = onDismiss,
+                    offset = DpOffset(
+                        x = -NetClashDropdownContentInset,
+                        y = 0.dp,
+                    ),
                 ) {
                     groups.forEach { group ->
                         val selected = group == selectedGroup
+                        val (itemIcon, itemTitle) = remember(group) {
+                            splitLeadingEmoji(group)
+                        }
                         NetClashDropdownMenuItem(
-                            text = group,
+                            text = itemTitle,
                             onClick = {
                                 onDismiss()
                                 onSelectGroup(group)
                             },
+                            selected = selected,
+                            leadingSlotSize = NetClashSpacing.iconTileSize,
+                            leadingGap = NetClashSpacing.md,
+                            leadingSlotAlignment = Alignment.CenterStart,
                             leadingIcon = {
-                                if (selected) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_check),
-                                        contentDescription = null,
-                                        tint = palette.accentStrong,
+                                if (itemIcon != null) {
+                                    Text(
+                                        text = itemIcon,
+                                        fontSize = 18.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
                                     )
                                 } else {
-                                    Spacer(Modifier.size(24.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .size(NetClashSpacing.iconTileSize)
+                                            .clip(NetClashShapeTokens.iconTile)
+                                            .background(palette.surfaceCanvas),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_route_outlined),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                            tint = palette.textSecondary,
+                                        )
+                                    }
                                 }
                             },
                         )
@@ -472,7 +550,6 @@ private fun NodeCard(
         Column(modifier = Modifier.fillMaxWidth()) {
             SectionHeader(
                 title = stringResource(R.string.proxy_section_nodes),
-                modifier = Modifier.heightIn(min = 48.dp),
                 trailing = {
                     if (proxies.isNotEmpty()) {
                         NodeViewToggle(
@@ -495,6 +572,7 @@ private fun NodeCard(
                         contentPadding = PaddingValues(
                             start = 10.dp,
                             end = 10.dp,
+                            top = NetClashSpacing.sm,
                             bottom = bottomPadding,
                         ),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -523,6 +601,7 @@ private fun NodeCard(
                         modifier = Modifier.fillMaxWidth(),
                         state = listState,
                         contentPadding = PaddingValues(
+                            top = NetClashSpacing.sm,
                             bottom = bottomPadding,
                         ),
                     ) {
@@ -591,7 +670,7 @@ private fun NodeViewToggle(
 
     Box(
         modifier = modifier
-            .height(48.dp)
+            .size(36.dp)
             .clip(CircleShape)
             .clickable(
                 role = Role.Button,
@@ -599,26 +678,18 @@ private fun NodeViewToggle(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .height(32.dp)
+                .size(30.dp)
                 .clip(CircleShape)
-                .background(palette.surfaceSelected)
-                .padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(NetClashSpacing.xs),
+                .background(palette.surfaceSelected),
+            contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(iconRes),
-                contentDescription = null,
+                contentDescription = label,
                 modifier = Modifier.size(16.dp),
                 tint = palette.accentStrong,
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.accentStrong,
-                maxLines = 1,
             )
         }
     }

@@ -9,6 +9,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.kr328.clash.R
 import com.github.kr328.clash.common.constants.Intents
+import com.github.kr328.clash.remote.FilesClient
+import com.github.kr328.clash.service.document.Paths
 import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.util.withProfile
 import kotlinx.coroutines.Dispatchers
@@ -63,24 +65,33 @@ class NewProfileViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun createFile() {
+    fun createFile(name: String, uri: Uri) {
         runCreate {
-            withProfile {
-                create(
-                    Profile.Type.File,
-                    app.getString(R.string.new_profile_default_name),
-                )
+            val uuid = withProfile {
+                create(Profile.Type.File, name)
             }
+            try {
+                FilesClient(app).importDocument(
+                    uuid.toString(),
+                    uri,
+                    Paths.CONFIGURATION_ID,
+                )
+            } catch (e: Exception) {
+                runCatching { withProfile { delete(uuid) } }
+                throw e
+            }
+            uuid
         }
     }
 
-    fun createUrl() {
+    fun createUrl(name: String, url: String) {
+        val trimmedUrl = url.trim()
+        if (trimmedUrl.isEmpty()) return
         runCreate {
             withProfile {
-                create(
-                    Profile.Type.Url,
-                    app.getString(R.string.new_profile_default_name),
-                )
+                val id = create(Profile.Type.Url, name)
+                patch(id, name, trimmedUrl, 0L, null)
+                id
             }
         }
     }

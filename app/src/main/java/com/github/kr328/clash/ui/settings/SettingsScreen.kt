@@ -21,8 +21,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.github.kr328.clash.ui.components.NetClashSnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,8 +51,7 @@ import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.HubRow
-import com.github.kr328.clash.ui.components.NetClashDialog
-import com.github.kr328.clash.ui.components.NetClashDialogOptionRow
+import com.github.kr328.clash.ui.components.NetClashOptionDialog
 import com.github.kr328.clash.ui.components.NetClashSwitch
 import com.github.kr328.clash.ui.components.SettingRow
 import com.github.kr328.clash.ui.components.SettingsSection
@@ -293,7 +292,7 @@ fun SettingsScreen(
                 }
             }
 
-            SnackbarHost(
+            NetClashSnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -318,22 +317,12 @@ private fun ThemeDialog(
         DarkMode.ForceLight to R.string.settings_theme_light,
         DarkMode.ForceDark to R.string.settings_theme_dark,
     )
-    NetClashDialog(
+    NetClashOptionDialog(
         title = stringResource(R.string.settings_theme),
+        options = options.map { (mode, labelRes) -> mode to stringResource(labelRes) },
+        selected = current,
         onDismissRequest = onDismiss,
-        onDismiss = onDismiss,
-        contentBleed = true,
-        content = {
-            Column {
-                options.forEach { (mode, labelRes) ->
-                    NetClashDialogOptionRow(
-                        text = stringResource(labelRes),
-                        selected = current == mode,
-                        onClick = { onSelect(mode) },
-                    )
-                }
-            }
-        },
+        onSelect = onSelect,
     )
 }
 

@@ -36,8 +36,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.github.kr328.clash.ui.components.NetClashSnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -71,7 +71,8 @@ import com.github.kr328.clash.design.util.elapsedIntervalString
 import com.github.kr328.clash.design.util.toBytesString
 import com.github.kr328.clash.ui.components.NetClashDropdownMenu
 import com.github.kr328.clash.ui.components.NetClashDropdownMenuItem
-import com.github.kr328.clash.ui.components.NetClashDialog
+import com.github.kr328.clash.ui.components.NetClashConfirmDialog
+import com.github.kr328.clash.ui.components.NetClashFormDialog
 import com.github.kr328.clash.ui.components.NetClashTextField
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
@@ -218,7 +219,7 @@ fun FilesScreen(
         containerColor = palette.surfaceCanvas,
         contentWindowInsets = WindowInsets(0),
         snackbarHost = {
-            SnackbarHost(
+            NetClashSnackbarHost(
                 hostState = snackbarHostState,
                 modifier = Modifier
                     .navigationBarsPadding()
@@ -310,7 +311,7 @@ fun FilesScreen(
         val trimmed = name.trim()
         val valid = isValidFileName(trimmed)
 
-        NetClashDialog(
+        NetClashFormDialog(
             title = stringResource(R.string.files_name_dialog_title),
             onDismissRequest = onDismissNameDialog,
             content = {
@@ -335,7 +336,7 @@ fun FilesScreen(
     }
 
     deleteTarget?.let { target ->
-        NetClashDialog(
+        NetClashConfirmDialog(
             title = stringResource(R.string.files_delete_title),
             onDismissRequest = { deleteTarget = null },
             message = stringResource(R.string.files_delete_message, target.name),

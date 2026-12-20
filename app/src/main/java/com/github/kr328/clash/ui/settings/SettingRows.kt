@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.github.kr328.clash.R
-import com.github.kr328.clash.ui.components.NetClashDialog
+import com.github.kr328.clash.ui.components.NetClashFormDialog
 import com.github.kr328.clash.ui.components.NetClashTextField
 import com.github.kr328.clash.ui.components.RadioOptionDialog
 import com.github.kr328.clash.ui.components.SettingRow
@@ -167,7 +167,7 @@ internal fun TextInputDialog(
     validator: (String) -> Boolean = { true },
 ) {
     var text by remember { mutableStateOf(initial) }
-    NetClashDialog(
+    NetClashFormDialog(
         title = title,
         onDismissRequest = onDismiss,
         onDismiss = onDismiss,
@@ -194,7 +194,7 @@ internal fun ListInputDialog(
     onConfirm: (List<String>?) -> Unit,
 ) {
     var text by remember { mutableStateOf(initial.orEmpty().joinToString("\n")) }
-    NetClashDialog(
+    NetClashFormDialog(
         title = title,
         onDismissRequest = onDismiss,
         onDismiss = onDismiss,
@@ -204,7 +204,7 @@ internal fun ListInputDialog(
                 onValueChange = { text = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = false,
-                minLines = 3,
+                minLines = 1,
                 maxLines = 6,
             )
         },

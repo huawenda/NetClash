@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,6 +79,7 @@ fun NetClashSegmentedSelector(
         Row(modifier = Modifier.fillMaxSize()) {
             options.forEachIndexed { index, label ->
                 val selected = index == safeIndex
+                val interactionSource = remember { MutableInteractionSource() }
                 val textColor by animateColorAsState(
                     targetValue = if (selected) selectedTextColor else unselectedTextColor,
                     animationSpec = tween(150, easing = NetClashEasing.Standard),
@@ -88,6 +91,8 @@ fun NetClashSegmentedSelector(
                         .fillMaxHeight()
                         .selectable(
                             selected = selected,
+                            interactionSource = interactionSource,
+                            indication = null,
                             enabled = enabled,
                             role = Role.RadioButton,
                             onClick = { if (index != safeIndex) onSelect(index) },

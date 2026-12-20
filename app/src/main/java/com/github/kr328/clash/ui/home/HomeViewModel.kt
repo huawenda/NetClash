@@ -98,6 +98,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
     private var publicEgressJob: Job? = null
     private var latencyJob: Job? = null
+    private var connectWarmupInProgress = false
 
     private val observer = object : Broadcasts.Observer {
         override fun onServiceRecreated() = refresh()
@@ -150,7 +151,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _state.update { it.copy(refreshing = true) }
             try {
-                refreshNow()
+                refreshNow(manual = true)
                 latencyJob?.join()
                 publicEgressJob?.join()
             } finally {
@@ -159,7 +160,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private suspend fun refreshNow() {
+    private suspend fun refreshNow(manual: Boolean = false) {
+        val wasRunning = _state.value.running
         val running = Remote.broadcasts.clashRunning
         val profileName = runCatching { withProfile { queryActive()?.name } }.getOrNull()
         val forwarded = if (running) {
@@ -173,6 +175,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             publicEgressJob = null
             latencyJob?.cancel()
             latencyJob = null
+            connectWarmupInProgress = false
         }
         _state.update {
             val updated = it.copy(
@@ -199,7 +202,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (running) {
             requestPublicEgress()
         }
-        testLatency()
+        when {
+            manual -> testLatency()
+            !running -> testLatency(
+                targets = AUTO_TARGETS_WHEN_DISCONNECTED,
+            )
+            !wasRunning && !connectWarmupInProgress -> testConnectWarmupLatency()
+            connectWarmupInProgress -> Unit
+            else -> testLatency()
+        }
     }
 
     private suspend fun queryCurrentNode(): String? = runCatching {
@@ -238,30 +249,24 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun testLatency() {
-        val running = _state.value.running
+    fun testLatency(targets: List<LatencyTarget> = LatencyTarget.entries) {
+        connectWarmupInProgress = false
         latencyJob?.cancel()
         _state.update { it.copy(latencyTesting = true, latencyResults = emptyMap()) }
         latencyJob = viewModelScope.launch {
-            val proxy = if (running) {
-                val localProxy = awaitLocalHttpProxy()
-                if (!isActive) return@launch
-                if (localProxy == null) {
-                    _state.update { it.copy(latencyTesting = false) }
-                    return@launch
-                }
-                Proxy(Proxy.Type.HTTP, InetSocketAddress(localProxy.first, localProxy.second))
-            } else {
-                Proxy.NO_PROXY
+            val proxy = resolveLatencyProxy()
+            if (proxy == null) {
+                if (isActive) _state.update { it.copy(latencyTesting = false) }
+                return@launch
             }
-            val results = LatencyTarget.entries
-                .map { target ->
-                    async(Dispatchers.IO) {
-                        target to probeLatency(target.url, proxy)
-                    }
-                }
-                .awaitAll()
-                .toMap()
+            // 手动/刷新检测连续测两轮，丢弃第一轮，展示第二轮结果
+            probeAllTargets(proxy, targets)
+            if (!isActive) return@launch
+            if (!_state.value.running && proxy != Proxy.NO_PROXY) {
+                _state.update { it.copy(latencyTesting = false) }
+                return@launch
+            }
+            val results = probeAllTargets(proxy, targets)
             if (isActive) {
                 _state.update {
                     it.copy(
@@ -272,6 +277,73 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+
+    /**
+     * 连接从 OFF 变为 ON 时：先静默跑一轮预热探测（只显示加载动效、丢弃结果），
+     * 结束后立即自动再测一轮，作为最终展示结果。
+     */
+    private fun testConnectWarmupLatency() {
+        connectWarmupInProgress = true
+        latencyJob?.cancel()
+        _state.update { it.copy(latencyTesting = true, latencyResults = emptyMap()) }
+        latencyJob = viewModelScope.launch {
+            try {
+                val proxy = resolveLatencyProxy()
+                if (proxy == null) {
+                    if (isActive) _state.update { it.copy(latencyTesting = false) }
+                    return@launch
+                }
+                probeAllTargets(proxy, LatencyTarget.entries)
+                if (!isActive) return@launch
+                if (!_state.value.running) {
+                    _state.update { it.copy(latencyTesting = false) }
+                    return@launch
+                }
+                delay(WARMUP_TO_FINAL_DELAY_MS)
+                if (!isActive) return@launch
+                if (!_state.value.running) {
+                    _state.update { it.copy(latencyTesting = false) }
+                    return@launch
+                }
+                val results = probeAllTargets(proxy, LatencyTarget.entries)
+                if (isActive) {
+                    _state.update {
+                        it.copy(
+                            latencyResults = results,
+                            latencyTesting = false,
+                        )
+                    }
+                }
+            } finally {
+                connectWarmupInProgress = false
+            }
+        }
+    }
+
+    private suspend fun resolveLatencyProxy(): Proxy? {
+        val running = _state.value.running
+        return if (running) {
+            val localProxy = awaitLocalHttpProxy() ?: return null
+            Proxy(Proxy.Type.HTTP, InetSocketAddress(localProxy.first, localProxy.second))
+        } else {
+            Proxy.NO_PROXY
+        }
+    }
+
+    private suspend fun probeAllTargets(
+        proxy: Proxy,
+        targets: List<LatencyTarget>,
+    ): Map<LatencyTarget, LatencyResult> =
+        coroutineScope {
+            targets
+                .map { target ->
+                    async(Dispatchers.IO) {
+                        target to probeLatency(target.url, proxy)
+                    }
+                }
+                .awaitAll()
+                .toMap()
+        }
 
     private fun probeLatency(url: String, proxy: Proxy): LatencyResult {
         val startedAt = System.nanoTime()
@@ -451,6 +523,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         const val LOCAL_PROXY_WAIT_RETRIES = 25
         const val LOCAL_PROXY_WAIT_INTERVAL_MS = 200L
         const val LATENCY_TIMEOUT_MS = 4000
+        const val WARMUP_TO_FINAL_DELAY_MS = 500L
+        val AUTO_TARGETS_WHEN_DISCONNECTED = listOf(
+            LatencyTarget.BAIDU,
+            LatencyTarget.TENCENT,
+        )
         const val NANOS_PER_MILLI = 1_000_000L
         const val GEO_URL = "https://ipwho.is"
         val IPV4_ENDPOINTS = listOf(

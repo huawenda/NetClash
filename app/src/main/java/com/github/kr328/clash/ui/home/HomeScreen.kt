@@ -4,6 +4,7 @@ import android.app.Activity
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -715,12 +716,26 @@ private fun LatencyCard(
                 iconRes = iconRes,
                 iconColor = iconColor,
                 trailing = {
-                    Text(
-                        text = valueText,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = valueColor,
-                        maxLines = 1,
-                    )
+                    Crossfade(
+                        targetState = state.latencyTesting,
+                        animationSpec = tween(120, easing = NetClashEasing.Standard),
+                        label = "latencyRowTrailing",
+                    ) { testing ->
+                        if (testing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = palette.accent,
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Text(
+                                text = valueText,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = valueColor,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 },
             )
         }

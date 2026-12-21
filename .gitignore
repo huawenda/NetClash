@@ -64,3 +64,7 @@ google-services.json
 
 # MacOS
 .DS_Store
+
+# 本地工具产物
+.workbuddy/
+*.miora

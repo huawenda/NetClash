@@ -58,6 +58,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -67,6 +73,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -88,6 +95,10 @@ import com.github.kr328.clash.design.util.toDateStr
 import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.ui.LocalPageBottomContentPadding
 import com.github.kr328.clash.ui.LocalPageHorizontalMargin
+import com.github.kr328.clash.ui.components.motion.NetClashContentSwap
+import com.github.kr328.clash.ui.rememberHaptics
+import com.github.kr328.clash.ui.theme.LocalReducedMotion
+import com.github.kr328.clash.ui.theme.NetClashDuration
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
 import com.github.kr328.clash.ui.components.NetClashActionDialog
@@ -116,11 +127,23 @@ fun ProfilesRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val haptics = rememberHaptics()
 
     var showAddMenu by remember { mutableStateOf(false) }
     var showUrlDialog by remember { mutableStateOf(false) }
     var editProfile by remember { mutableStateOf<Profile?>(null) }
     var deleteProfile by remember { mutableStateOf<Profile?>(null) }
+    var showBusyDialog by remember { mutableStateOf(false) }
+
+    // 切换当前配置等快速操作不弹出遮罩忙碌弹窗，避免一闪而过；耗时操作才显示
+    LaunchedEffect(state.busy) {
+        if (state.busy) {
+            delay(BUSY_DIALOG_SHOW_DELAY_MS)
+            showBusyDialog = true
+        } else {
+            showBusyDialog = false
+        }
+    }
 
     val filePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -145,7 +168,10 @@ fun ProfilesRoute(
         onAddUrl = { showUrlDialog = true },
         onAddFile = { filePicker.launch(arrayOf("*/*")) },
         onUpdateAll = viewModel::updateAll,
-        onSelect = viewModel::select,
+        onSelect = { profile ->
+            haptics.tick()
+            viewModel.select(profile)
+        },
         onUpdate = viewModel::update,
         onEdit = { editProfile = it },
         onProperties = { profile ->
@@ -207,10 +233,12 @@ fun ProfilesRoute(
         )
     }
 
-    if (state.busy) {
+    if (showBusyDialog && state.busy) {
         NetClashBusyDialog(text = state.progressText ?: stringResource(R.string.profiles_status_working))
     }
 }
+
+private const val BUSY_DIALOG_SHOW_DELAY_MS = 250L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -293,8 +321,8 @@ fun ProfilesScreen(
                     verticalArrangement = Arrangement.spacedBy(NetClashSpacing.sectionGap),
                 ) {
                     if (activeProfile != null) {
-                        item(key = "active-${activeProfile.uuid}") {
-                            ActiveProfileCard(
+                        item(key = "active") {
+                            ActiveProfileSwap(
                                 profile = activeProfile,
                                 enabled = !state.busy,
                                 now = now,
@@ -395,18 +423,26 @@ private fun ProfilesGroupCard(
                     )
                 },
             )
-            profiles.forEachIndexed { index, profile ->
-                ProfileRow(
-                    profile = profile,
-                    enabled = enabled,
-                    now = now,
-                    showDivider = index > 0,
-                    onClick = { onSelect(profile) },
-                    onUpdate = { onUpdate(profile) },
-                    onEdit = { onEdit(profile) },
-                    onProperties = { onProperties(profile) },
-                    onDelete = { onDelete(profile) },
-                )
+            NetClashContentSwap(
+                targetState = profiles,
+                contentKey = { list -> list.map { it.uuid } },
+                label = "profilesGroupSwap",
+            ) { list ->
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    list.forEachIndexed { index, profile ->
+                        ProfileRow(
+                            profile = profile,
+                            enabled = enabled,
+                            now = now,
+                            showDivider = index > 0,
+                            onClick = { onSelect(profile) },
+                            onUpdate = { onUpdate(profile) },
+                            onEdit = { onEdit(profile) },
+                            onProperties = { onProperties(profile) },
+                            onDelete = { onDelete(profile) },
+                        )
+                    }
+                }
             }
         }
     }
@@ -624,6 +660,58 @@ private fun ProfileUsageBar(
                 cornerRadius = CornerRadius(radius, radius),
             )
         }
+    }
+}
+
+@Composable
+private fun ActiveProfileSwap(
+    profile: Profile,
+    enabled: Boolean,
+    now: Long,
+    onUpdate: () -> Unit,
+    onEdit: () -> Unit,
+    onProperties: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val reducedMotion = LocalReducedMotion.current
+    val shiftPx = with(LocalDensity.current) { 8.dp.roundToPx() }
+
+    // 切换当前配置时，主卡内容轻微上移淡入，旧内容淡出，让交互可感知
+    AnimatedContent(
+        targetState = profile,
+        modifier = modifier,
+        contentKey = { it.uuid },
+        transitionSpec = {
+            if (reducedMotion) {
+                fadeIn(tween(80)) togetherWith fadeOut(tween(80))
+            } else {
+                val enter = fadeIn(
+                    tween(NetClashDuration.Medium, easing = NetClashEasing.Standard),
+                ) + slideInVertically(
+                    animationSpec = tween(
+                        NetClashDuration.Medium,
+                        easing = NetClashEasing.EmphasizedDecelerate,
+                    ),
+                    initialOffsetY = { shiftPx },
+                )
+                val exit = fadeOut(
+                    tween(NetClashDuration.PressOut, easing = NetClashEasing.Standard),
+                )
+                enter togetherWith exit
+            }
+        },
+        label = "activeProfileSwap",
+    ) { current ->
+        ActiveProfileCard(
+            profile = current,
+            enabled = enabled,
+            now = now,
+            onUpdate = onUpdate,
+            onEdit = onEdit,
+            onProperties = onProperties,
+            onDelete = onDelete,
+        )
     }
 }
 

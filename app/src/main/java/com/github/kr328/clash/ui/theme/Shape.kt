@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 object NetClashShapeTokens {
     val card = RoundedCornerShape(16.dp)
     val hero = RoundedCornerShape(20.dp)
+    val dialog = RoundedCornerShape(20.dp)
     val iconTile = RoundedCornerShape(9.dp)
     val themePreview = RoundedCornerShape(12.dp)
     val field = RoundedCornerShape(12.dp)

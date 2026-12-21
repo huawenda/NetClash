@@ -65,6 +65,7 @@
     <string name="nav_settings">设置</string>
 
     <string name="action_show_full">显示完整内容</string>
+    <string name="action_close">关闭</string>
     <string name="action_confirm">确定</string>
     <string name="action_cancel">取消</string>
 

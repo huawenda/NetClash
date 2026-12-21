@@ -34,6 +34,7 @@ fun <S> NetClashContentSwap(
     enterMillis: Int = NetClashDuration.Short,
     exitMillis: Int = NetClashDuration.PressOut,
     label: String = "netClashContentSwap",
+    contentKey: ((S) -> Any)? = null,
     directionProvider: ((initialState: S, targetState: S) -> Int)? = null,
     content: @Composable AnimatedContentScope.(S) -> Unit,
 ) {
@@ -45,6 +46,7 @@ fun <S> NetClashContentSwap(
     AnimatedContent(
         targetState = targetState,
         modifier = modifier,
+        contentKey = contentKey ?: { it },
         transitionSpec = {
             val rawDirection = directionProvider?.invoke(initialState, targetState) ?: direction
             val sign = when {

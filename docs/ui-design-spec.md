@@ -192,6 +192,7 @@
 | 元素 | 规格 |
 | --- | --- |
 | 内容卡片 | `16 dp` 圆角 |
+| 对话框 | `20 dp` 圆角（与主卡/底部抽屉一致），中性卡片渐变 + 1dp 高光描边 + 三层 `dropShadow` 柔和投影 |
 | 功能图标容器 | `28 × 28 dp`，约 `9 dp` 圆角 |
 | 头像 | `44 dp` 圆形 |
 | 设置页大头像 | `92 dp` 圆形 |
@@ -439,42 +440,43 @@ GroupedCard
 
 ### 6.10 对话框
 
-NetClash 弹窗自绘，按参考风格分为 3 种类型；另有两种辅助形态（操作列表、忙碌）。
+NetClash 弹窗自绘，统一采用卡片材质（`surfaceCard` 底 + 大圆角 + 浮层描边与柔和阴影），分为 3 种类型，另有操作列表、忙碌两种辅助形态。
 
 **通用**
 
-- 容器：直接复用内容区卡片组件与 Token：`Card` + `NetClashShapeTokens.card`（`16 dp` 圆角）+ `CardDefaults.cardColors(containerColor = surfaceCard, contentColor = textPrimary)` + `CardDefaults.cardElevation(0.dp)`；无阴影、无描边、纯白底；宽度上限 `340 dp`，屏幕左右留白 `28 dp`。
-- 遮罩：黑色，浅色 `42%`、暗色 `56%`；平台窗口默认 dim 清零后由自绘遮罩统一控制；点击遮罩或返回关闭。
-- 标题：居中 `18 sp` Bold（行高 `24 sp`），顶部留白 `28 dp`，左右 `20 dp`。
+- 容器：`NetClashShapeTokens.dialog`（`20 dp` 圆角，与 `hero` 主卡/底部抽屉一致）的 `NetClashDialogSurface`：中性卡片渐变（浅色纯白 → `surfaceCanvas`；暗色 `surfaceCard` + `7%` 白 → `surfaceCard` 混 `65%` `surfaceCanvas`，不加彩色染色）+ `1 dp` 顶部高光渐变描边（浅：白 → `divider` `90%`；暗：白 `18%` → `6%`）+ **三层 `Modifier.dropShadow` 真实阴影**（Compose 1.9 原生）：扩散影 radius `40 dp` / 下移 `18 dp`（浅 `#5C0E1A2B`，暗黑 `67%`）、环境影 radius `16 dp` / 下移 `6 dp`（浅 `#1F0E1A2B` / 暗 `30%`）、贴边接触影 radius `6 dp` / 下移 `2 dp`（浅 `#330E1A2B` / 暗 `50%`）；宽度上限 `340 dp`，屏幕左右留白 `28 dp`。
+- 遮罩：深蓝黑而非纯黑（浅 `#0B1524` `38%`、暗 `#04080E` `62%`）；**必须关闭平台 Dialog 窗口默认 dim**：在 `app/src/main/res/values/themes.xml` 覆盖 Compose 的 `FloatingDialogWindowTheme`（`android:backgroundDimEnabled=false` + `windowClipToOutline=false`）；不要在代码里沿 `LocalView` 找 `DialogWindowProvider` 清 dim——Compose 1.9 的 Dialog 内容继承的是宿主 Activity 的 `LocalView`，沿父链找不到 Dialog 窗口，会导致平台 dim 与自绘遮罩叠加双重压暗、阴影完全不可见。遮罩淡入 `160 ms`、淡出 `140 ms`；点击遮罩或返回关闭。
+- 标题与关闭：标题居中 `18 sp` Bold（行高 `24 sp`），顶部留白 `24 dp`，左右各 `52 dp` 避让关闭按钮；右上角固定关闭按钮：`44 dp` 触控热区，内嵌 `28 dp` `surfaceCanvas` 圆底 + `15 dp` `ic_close` 次要色（`contentDescription = "关闭"`），点击走弹窗退场动效。
 - 内容超过可用高度时内部垂直滚动；键盘弹出时卡片上移避让。
-- 胶囊按钮：整宽、最小高度 `52 dp`、全圆角、文案 `16 sp` SemiBold 居中，无边框无阴影，保留 ripple。
-  - 主按钮：`accent` 底 + 白色文字；禁用为 `accent` `35%` 透明度。
-  - 中性按钮：`surfaceCanvas` 底 + 主色文字。
-  - 破坏性按钮：`surfaceCanvas` 底 + `error` 文字。
+- 胶囊按钮：整宽、最小高度 `52 dp`、全圆角、文案 `16 sp` SemiBold 居中，保留 ripple。
+  - 主按钮：accent 渐变（提亮 `16%` → 压暗 `18%`）+ `1 dp` 白色高光描边（白 `28%`，禁用白 `10%`）+ 白色文字 + **与中性按钮同款贴边投影**（`dropShadow` radius `8 dp` / 下移 `3 dp`，浅 `#3D0E1A2B` / 暗黑 `50%`，让主按钮与取消按钮同样浮起）+ 一层很淡的 accent 光晕（radius `16 dp` / 下移 `8 dp`，浅 `22%` / 暗 `32%`）保留强调感；禁用为 `accent` `35%` 纯色、无投影。与中性/破坏性按钮统一带 `1 dp` 描边，按钮组视觉一致。
+  - 中性按钮：**必须与弹窗底色可分辨**——弹窗底部渐变为 `surfaceCanvas`，按钮改用更亮一档的底：浅色 `surfaceCard`（白）、暗色 `surfaceCard` 提亮 `10%`；配 `1 dp` 可见描边（浅：`divider` 混 `45%` `controlOff`；暗：白 `16%`）+ 细微贴边阴影（radius `4 dp` / 下移 `2 dp`，浅 `#240E1A2B` / 暗黑 `40%`）+ 主色文字；禁用整体 `38%`。
+  - 破坏性按钮：与主按钮对称的实心危险色——`error` 渐变（提亮 `16%` → 压暗 `18%`）+ `1 dp` 白色高光描边（白 `28%`，禁用白 `10%`）+ 白色文字 + 同款贴边投影（radius `8 dp` / 下移 `3 dp`，浅 `#3D0E1A2B` / 暗黑 `50%`）+ 淡 `error` 光晕（radius `16 dp` / 下移 `8 dp`，浅 `22%` / 暗 `32%`）；禁用为 `error` `35%` 纯色、无投影。
+  - 强调中性按钮：`surfaceSelected` 底 + `accentStrong` 文字 + accent 细描边（浅 `16%` / 暗 `28%`）。
+- 列表项（选项/操作共用）：**内凹控件槽行**——列表左右留白 `12 dp`，每行 `14 dp` 圆角、最小高度 `52 dp`、左右内边距 `14 dp`、行间距 `8 dp`，不再使用整宽分隔线。未选中行 `surfaceCanvas` 底 + `1 dp` 细描边（浅：`divider` 混 `22%` `controlOff`；暗：白 `8%`）+ 主色文案；选中行 `surfaceSelected` 底 + `accent` 描边（浅 `30%` / 暗 `45%`）+ `accentStrong` 文案（底色/描边/文案 `120 ms` 过渡）；禁用整体 `38%`。与表单输入槽、胶囊按钮共用「`surfaceCanvas` 槽 + `1 dp` 描边」的控件语言，避免选项行直接贴在卡片上显得发虚。
+- 动效：遮罩淡入 `160 ms`；卡片入场 `200 ms` `fade + scale 0.94→1 + 上移约 6 dp`（EmphasizedDecelerate）；退场 `140 ms` 反向至 `scale 0.97` + 淡出；减少动效时均降级为 `80 ms` 淡入淡出。
 
 **类型 1：单选列表弹窗（`NetClashOptionDialog`）**
 
-- 标题下留白 `16 dp` 起为选项；每行最小高度 `56 dp`、左右内边距 `20 dp`、上下 `10 dp`。
-- 左侧选项文案 `titleMedium`（`16 sp` Medium）主色，右侧 `22 dp` 单选圈。
-- 单选圈：选中为 `accent` `1.8 dp` 外环 + 中心 `accent` 实心圆（半径约 `52%`）；未选为 `controlOff` `1.8 dp` 描边圆。
-- 相邻选项间 `1 dp` `divider`（左起 `20 dp` 延伸至卡片右缘）；无分隔线在第一项上方或末项下方；末项下方留白 `12 dp`。
-- 无底部操作按钮；强制弹窗靠选择某一项完成交互。
+- 标题下留白 `16 dp` 起为选项列表（行式列表规格见上）。
+- 左侧选项文案 `titleMedium`（`16 sp` Medium），右侧 `22 dp` 单选圈（选中 `accent` `1.8 dp` 外环 + 中心 `52%` 实心圆；未选 `controlOff` 描边圆，颜色 `120 ms` 过渡）。
+- 末项下方留白 `12 dp`；无底部操作按钮；强制弹窗靠选择某一项完成交互。
 
 **类型 2：表单输入弹窗（`NetClashFormDialog`）**
 
 - 标题下留白 `18 dp` 为内容区（左右 `20 dp`）。
-- 输入框为下划线样式：无外框、无填充底色；文字 `17 sp` / 行高 `24 sp`，垂直居中对齐下划线一侧；底部 `1.5 dp` 线（静息 `textSecondary` `32%`，聚焦 `accent`，错误 `error`）；可选标签位于线框上方 `13 sp` 小字（错误时 `error`）；错误说明在线下方 `6 dp` `13 sp` `error`；支持多行，多行时下划线位于内容底部（默认单行高度，内容增加时自然增高）。
-- 内容与按钮间留白 `26 dp`；主色填充胶囊确认按钮在上，中性胶囊取消按钮在下，间隔 `12 dp`，底部留白 `20 dp`。
+- 输入框为**填充式内凹输入槽**：`14 dp` 圆角、`surfaceCanvas` 填充底 + `1 dp` 描边（浅：`divider` 混 `22%` `controlOff`；暗：白 `8%`）；聚焦切 `accent` 描边（`1.5 dp`）且标签变 `accent`，错误态切 `error` 描边与文案；可选标签内嵌在输入槽顶部 `12 sp`（次要色，行高 `14 sp`），与输入文字间 `2 dp`；输入文字 `16 sp` / 行高 `22 sp`；无标签时上下内边距 `12 dp`、有标签时 `9 dp`（单行槽高约 `56 dp`）；错误说明在输入槽下方 `6 dp`、`13 sp`、`error`（非错误时次要色）；支持多行，高度随内容自然增高。
+- 内容与按钮间留白 `24 dp`；主色渐变胶囊确认按钮在上，中性胶囊取消按钮在下，间隔 `12 dp`，底部留白 `20 dp`。
 
 **类型 3：二次确认弹窗（`NetClashConfirmDialog`）**
 
-- 标题下留白 `10 dp` 为居中说明 `bodyMedium`（`14 sp` / `20 sp`），`textPrimary` `80%`，左右 `20 dp`。
-- 说明下留白 `22 dp` 为胶囊按钮组：确认按钮在上（破坏性操作为 `error` 红字，其他为 `accentText` 蓝字，底色 `surfaceCanvas`），中性取消按钮在下（主色文字），间隔 `12 dp`，底部留白 `20 dp`。
+- 标题下留白 `8 dp` 为居中说明 `bodyMedium`（`14 sp` / `20 sp`），`textPrimary` `82%`，左右 `20 dp`。
+- 说明下留白 `22 dp` 为胶囊按钮组：确认按钮在上（普通操作为强调中性按钮，破坏性操作为实心 `error` 渐变危险按钮），中性取消按钮在下，间隔 `12 dp`，底部留白 `20 dp`。
 
 **辅助形态**
 
-- 操作列表弹窗（`NetClashActionDialog`，如“添加配置”）：标题下留白 `14 dp`；每行最小高度 `54 dp`、左右 `20 dp`，左侧 `titleMedium` 主色，右侧 `18 dp` `chevron_right` 次要色；行间 `1 dp` `divider` 左起 `20 dp`；无底部取消按钮，点击外部或返回关闭。
-- 忙碌弹窗（`NetClashBusyDialog`）：同 `16 dp` 圆角与底色，宽度 `220–280 dp`，居中进度圈 + 文案，无按钮，禁止返回与点击外部关闭。
+- 操作列表弹窗（`NetClashActionDialog`，如“添加配置”）：标题下留白 `14 dp`；行式列表同选项弹窗（行尾 `18 dp` `chevron_right` 次要色），末项下方留白 `12 dp`；无底部取消按钮，点击外部或返回关闭。
+- 忙碌弹窗（`NetClashBusyDialog`）：同一 `NetClashDialogSurface` 材质与遮罩，宽 `220–280 dp`，内边距 `24 / 26 dp`，居中 `30 dp` 进度圈（`accent`，`2.5 dp` 线宽）+ 文案（切换 `Crossfade 120 ms`），无按钮，禁止返回与点击外部关闭；入场 `scale 0.94→1` + 淡入。
 - 底部弹层（如未来使用）需要系统导航栏 inset；破坏性操作使用 `error` 语义。
 
 ### 6.11 下拉菜单
@@ -680,6 +682,7 @@ NetClash 对应页面：
 **通用**
 
 - 顶栏保留“更新全部”（存在可更新订阅时显示）与“添加配置”按钮。
+- 切换配置反馈：主卡按配置 uuid 做内容交换（新内容 fadeIn `200 ms` + 上移 `8 dp` `EmphasizedDecelerate`，旧内容 fadeOut `140 ms`，`SizeTransform` 自然过渡高度）；其他配置行按 uuid 列表做 `160 ms` 交叉淡出；点击行同时触发一次轻触觉反馈（`haptics.tick()`）；`LocalReducedMotion` 时均降级为 `80 ms` 淡入淡出。快速切换不弹出遮罩忙碌弹窗（`busy` 持续 `250 ms` 才显示，兼顾拉取/更新等耗时操作）。
 - 空状态显示空配置卡片后接导入新配置卡片。
 - 导入进度、失败原因沿用弹窗/卡片内状态提示，避免频繁弹窗；与原实现一致。
 

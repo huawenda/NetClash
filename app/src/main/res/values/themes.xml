@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="BootstrapTheme" parent="AppThemeLight" />
+
+    <!-- 覆盖 Compose Dialog 默认窗口主题：关闭平台 dim，由弹窗自绘遮罩统一控制明暗 -->
+    <style name="FloatingDialogWindowTheme">
+        <item name="android:windowClipToOutline">false</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
 </resources>

@@ -212,6 +212,10 @@ fun OverrideSettingsScreen(
                             ),
                             onValueChange = onLogLevel,
                         )
+                    }
+                }
+                item {
+                    SettingsSection {
                         StringSettingRow(
                             label = stringResource(R.string.override_bind_address),
                             value = state.bindAddress,
@@ -257,6 +261,25 @@ fun OverrideSettingsScreen(
                             ),
                             onValueChange = onDnsEnhancedMode,
                         )
+                        BooleanSettingRow(
+                            label = stringResource(R.string.override_dns_ipv6),
+                            value = state.dnsIpv6,
+                            onValueChange = onDnsIpv6,
+                        )
+                        BooleanSettingRow(
+                            label = stringResource(R.string.override_dns_use_hosts),
+                            value = state.dnsUseHosts,
+                            onValueChange = onDnsUseHosts,
+                        )
+                        BooleanSettingRow(
+                            label = stringResource(R.string.override_dns_append_system),
+                            value = state.appendSystemDns,
+                            onValueChange = onAppendSystemDns,
+                        )
+                    }
+                }
+                item {
+                    SettingsSection {
                         StringSettingRow(
                             label = stringResource(R.string.override_dns_listen),
                             value = state.dnsListen,
@@ -276,21 +299,6 @@ fun OverrideSettingsScreen(
                             label = stringResource(R.string.override_dns_fallback),
                             value = state.fallback,
                             onValueChange = onFallback,
-                        )
-                        BooleanSettingRow(
-                            label = stringResource(R.string.override_dns_ipv6),
-                            value = state.dnsIpv6,
-                            onValueChange = onDnsIpv6,
-                        )
-                        BooleanSettingRow(
-                            label = stringResource(R.string.override_dns_use_hosts),
-                            value = state.dnsUseHosts,
-                            onValueChange = onDnsUseHosts,
-                        )
-                        BooleanSettingRow(
-                            label = stringResource(R.string.override_dns_append_system),
-                            value = state.appendSystemDns,
-                            onValueChange = onAppendSystemDns,
                         )
                     }
                 }

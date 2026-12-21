@@ -1,6 +1,4 @@
 import java.net.URL
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 
 plugins {
     kotlin("android")
@@ -55,13 +53,37 @@ task("downloadGeoFiles") {
     )
 
     doLast {
+        // 已存在且体积正常的 geo 文件跳过下载：该任务每次 assemble 都会执行，
+        // 网络不稳时直接覆盖会截断文件（如 geoip.metadb 只写了一半），导致内核启动失败。
+        val minValidSize = 100 * 1024L
         geoFilesUrls.forEach { (downloadUrl, outputFileName) ->
-            val url = URL(downloadUrl)
             val outputPath = file("$geoFilesDownloadDir/$outputFileName")
             outputPath.parentFile.mkdirs()
-            url.openStream().use { input ->
-                Files.copy(input, outputPath.toPath(), StandardCopyOption.REPLACE_EXISTING)
-                println("$outputFileName downloaded to $outputPath")
+            if (outputPath.exists() && outputPath.length() > minValidSize) {
+                println("$outputFileName exists, skip download")
+                return@forEach
+            }
+            val tmpPath = file("$outputPath.absolutePath.tmp")
+            try {
+                val conn = URL(downloadUrl).openConnection()
+                conn.connectTimeout = 30_000
+                conn.readTimeout = 120_000
+                val expected = conn.contentLengthLong
+                conn.getInputStream().use { input ->
+                    tmpPath.outputStream().use { out -> input.copyTo(out) }
+                }
+                val actual = tmpPath.length()
+                if (actual <= minValidSize || (expected > 0 && actual != expected)) {
+                    error("Incomplete download for $outputFileName: $actual / $expected bytes")
+                }
+                if (outputPath.exists()) outputPath.delete()
+                if (!tmpPath.renameTo(outputPath)) {
+                    tmpPath.copyTo(outputPath, overwrite = true)
+                    tmpPath.delete()
+                }
+                println("$outputFileName downloaded to $outputPath ($actual bytes)")
+            } finally {
+                if (tmpPath.exists()) tmpPath.delete()
             }
         }
     }

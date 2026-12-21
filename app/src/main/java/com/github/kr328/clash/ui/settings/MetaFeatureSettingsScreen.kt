@@ -232,6 +232,10 @@ fun MetaFeatureSettingsScreen(
                             value = state.overrideDestination,
                             onValueChange = onOverrideDestination,
                         )
+                    }
+                }
+                item {
+                    SettingsSection {
                         ListSettingRow(
                             label = stringResource(R.string.meta_sniffer_force_domain),
                             value = state.forceDomain,

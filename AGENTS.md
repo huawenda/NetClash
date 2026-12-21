@@ -34,6 +34,16 @@ adb -s 10AF1N17CX0048U install -r app/build/outputs/apk/alpha/debug/cmfa-2.11.38
 - Windows Git Bash 下 `adb push` 含中文/盘符路径时用 `MSYS_NO_PATHCONV=1`。
 - 每次构建后直接 `adb install -r` 到 `10AF1N17CX0048U` 再汇报（用户 2026-12-20 指令）；除非当轮另有要求，安装后不要自己截图，用户自行验收。若 `adb install` 无明显输出且耗时，先用 `dumpsys package com.netscope.clash | grep lastUpdateTime` 核对是否已装上，不要反复重试或长输出阻塞。
 
+**网络与代理（强制）**
+- 开发机的真实出网代理是 **`http://127.0.0.1:7897`**（本机 Clash / 梯子）。下载 GitHub 资源（`gh release download`、`gh api`、release 附件、geo 数据等）、pip 包时必须显式走代理：
+  - `curl --proxy http://127.0.0.1:7897 -L -o <file> <url>`
+  - `HTTPS_PROXY=http://127.0.0.1:7897 HTTP_PROXY=http://127.0.0.1:7897 gh release download ...`
+  - pip：`pip install --proxy http://127.0.0.1:7897 --index-url https://pypi.org/simple <pkg>`
+- **不要用 `127.0.0.1:53734`**：那是 WorkBuddy 沙盒内部端口，不是出网代理；清华 pip 镜像源在本机索引异常，统一走官方源 + 代理。
+- GitHub 直连经常超时 / 中途断流且**不报错地截断文件**。2026-12-21 踩坑：`app:downloadGeoFiles` 每次 `assemble` 都直接 `URL.openStream()` 覆盖 `app/src/main/assets/*`，一次未走代理把 `geoip.metadb` 截断成 1.1MB（正常约 8.5MB）；安装后内核报 `rules[...] [GEOIP,cn,🎯 Direct] error: can't download MMDB: ... EOF`，`TunService` 立即退出，表现为「无法连接、代理页为空、实时连接为空」。现已改为：已有正常大小文件跳过下载、下载先写 `.tmp` 并校验 `Content-Length`/体积再原子替换。
+- 若需重新下载 geo 资源，先经代理拉到 `app/src/main/assets/` 并校验大小（当前：`geoip.metadb` 8,537,284 / `geosite.dat` 4,377,990 / `ASN.mmdb` 9,112,934 / `BundleMRS.7z` 9,701,328 字节；分别来自 `geoip.metadb`、`geosite.dat`、`GeoLite2-ASN.mmdb`、`BundleMRS.7z`）。**不要在无代理/网络不稳时重新触发 `downloadGeoFiles`**。
+- 注意区分：`127.0.0.1:7897` 是**开发机**出网代理；Android App 内延迟探测 / 公网出口走的是 Clash 内核本地 HTTP 代理（`ServiceStore.httpProxyHost/httpProxyPort`，每次连接随机端口），两者无关。
+
 ## Release 发布规则（2026-12-21 起）
 
 - **只构建并上传 `cmfa-2.11.38-alpha-arm64-v8a-release.apk`（arm64-v8a 单 ABI release）**，不再附带 `armeabi-v7a` / `x86` / `x86_64` / `universal`。`v2.11.38-ui` 上的 5 个附件是旧规则产物。

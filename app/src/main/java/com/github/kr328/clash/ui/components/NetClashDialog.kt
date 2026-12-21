@@ -81,31 +81,22 @@ import kotlinx.coroutines.launch
 private val DialogHorizontalPadding = 20.dp
 private val DialogMaxWidth = 340.dp
 private val DialogOuterPadding = 28.dp
-private val DialogListHorizontalPadding = 12.dp
-private val DialogListRowPadding = 14.dp
-private val DialogListRowGap = 8.dp
-private val DialogRowShape = RoundedCornerShape(14.dp)
+private val DialogListRowHeight = 56.dp
 
-/**
- * 选项/操作行的「内凹控件槽」配色：浅色用 surfaceCanvas 灰槽 + 细描边，
- * 暗色用 surfaceCanvas 深槽 + 白 8% 描边，与弹窗里输入框的填充槽保持同一语言；
- * 选中行切换为 surfaceSelected 浅蓝 + accent 描边。
- */
+/** 列表弹窗行间的极细分隔线（参考系统单选框样式，左右与行内容对齐）。 */
 @Composable
-private fun dialogRowContainerColors(selected: Boolean, enabled: Boolean): Pair<Color, Color> {
+private fun DialogListDivider() {
     val palette = NetClashPalette.current
     val isDark = LocalIsDarkTheme.current
-    val background = when {
-        !enabled -> palette.surfaceCanvas.copy(alpha = 0.6f)
-        selected -> palette.surfaceSelected
-        else -> palette.surfaceCanvas
-    }
-    val border = when {
-        !enabled -> if (isDark) Color.White.copy(alpha = 0.05f) else palette.divider.copy(alpha = 0.7f)
-        selected -> palette.accent.copy(alpha = if (isDark) 0.45f else 0.30f)
-        else -> if (isDark) Color.White.copy(alpha = 0.08f) else lerp(palette.divider, palette.controlOff, 0.22f)
-    }
-    return background to border
+    Box(
+        modifier = Modifier
+            .padding(horizontal = DialogHorizontalPadding)
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(
+                if (isDark) Color.White.copy(alpha = 0.07f) else palette.divider,
+            ),
+    )
 }
 
 /**
@@ -113,7 +104,7 @@ private fun dialogRowContainerColors(selected: Boolean, enabled: Boolean): Pair<
  * - [NetClashOptionDialog]：单选列表弹窗（圆角内凹选项行 + 右侧单选圈，无底部按钮）
  * - [NetClashFormDialog]：输入/表单弹窗（填充式圆角输入槽 + 主色/中性纵向胶囊按钮）
  * - [NetClashConfirmDialog]：二次确认弹窗（居中标题与说明 + 胶囊按钮，破坏性操作为实心危险色）
- * - [NetClashActionDialog]：操作列表弹窗（列表行 + 右侧箭头，无底部按钮）
+ * - [NetClashActionDialog]：操作列表弹窗（列表行 + 右侧箭头 + 底部取消胶囊）
  * - [NetClashBusyDialog]：忙碌弹窗
  */
 @Composable
@@ -134,59 +125,39 @@ internal fun <T> NetClashOptionDialog(
         onDismissRequest = { controller.close(onDismissRequest) },
         visible = controller.visible,
         modifier = modifier,
+        showCloseButton = false,
     ) {
-        Spacer(Modifier.height(16.dp))
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = DialogListHorizontalPadding),
-        ) {
+        Spacer(Modifier.height(14.dp))
+        Column(modifier = Modifier.fillMaxWidth()) {
             options.forEachIndexed { index, (value, label) ->
-                if (index > 0) Spacer(Modifier.height(DialogListRowGap))
+                if (index > 0) DialogListDivider()
                 val isSelected = value == selected
-                val (targetBackground, targetBorder) = dialogRowContainerColors(
-                    selected = isSelected,
-                    enabled = enabled,
-                )
-                val rowBackground by animateColorAsState(
-                    targetValue = targetBackground,
-                    animationSpec = tween(NetClashDuration.Micro, easing = NetClashEasing.Standard),
-                    label = "dialogOptionRowBackground",
-                )
-                val rowBorder by animateColorAsState(
-                    targetValue = targetBorder,
-                    animationSpec = tween(NetClashDuration.Micro, easing = NetClashEasing.Standard),
-                    label = "dialogOptionRowBorder",
-                )
                 val textColor by animateColorAsState(
-                    targetValue = when {
-                        !enabled -> palette.textPrimary.copy(alpha = 0.38f)
-                        isSelected -> palette.accentStrong
-                        else -> palette.textPrimary
-                    },
+                    targetValue = if (enabled) palette.textPrimary else palette.textPrimary.copy(alpha = 0.38f),
                     animationSpec = tween(NetClashDuration.Micro, easing = NetClashEasing.Standard),
                     label = "dialogOptionRowText",
                 )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .clip(DialogRowShape)
-                        .background(rowBackground)
-                        .border(1.dp, rowBorder, DialogRowShape)
+                        .heightIn(min = DialogListRowHeight)
                         .selectable(
                             selected = isSelected,
                             enabled = enabled,
                             role = Role.RadioButton,
                             onClick = { controller.close { onSelect(value) } },
                         )
-                        .padding(horizontal = DialogListRowPadding, vertical = 10.dp),
+                        .padding(horizontal = DialogHorizontalPadding, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = label,
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 16.sp,
+                            lineHeight = 22.sp,
+                            fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+                        ),
                         color = textColor,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -199,11 +170,18 @@ internal fun <T> NetClashOptionDialog(
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
+        NetClashPillButton(
+            text = stringResource(R.string.action_cancel),
+            onClick = { controller.close(onDismissRequest) },
+            modifier = Modifier.padding(horizontal = DialogHorizontalPadding),
+            style = NetClashPillStyle.Neutral,
+        )
+        Spacer(Modifier.height(20.dp))
     }
 }
 
-/** 操作列表弹窗：标题 + 若干整行操作（右侧箭头），默认无底部取消按钮（点击外部/返回关闭）。 */
+/** 操作列表弹窗：标题 + 若干整行操作（右侧箭头）+ 底部中性取消胶囊（点击外部/返回也可关闭）。 */
 @Composable
 internal fun NetClashActionDialog(
     title: String,
@@ -220,38 +198,31 @@ internal fun NetClashActionDialog(
         onDismissRequest = { controller.close(onDismissRequest) },
         visible = controller.visible,
         modifier = modifier,
+        showCloseButton = false,
     ) {
         Spacer(Modifier.height(14.dp))
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = DialogListHorizontalPadding),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             actions.forEachIndexed { index, action ->
-                if (index > 0) Spacer(Modifier.height(DialogListRowGap))
-                val (rowBackground, rowBorder) = dialogRowContainerColors(
-                    selected = false,
-                    enabled = enabled,
-                )
+                if (index > 0) DialogListDivider()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .clip(DialogRowShape)
-                        .background(rowBackground)
-                        .border(1.dp, rowBorder, DialogRowShape)
+                        .heightIn(min = DialogListRowHeight)
                         .clickable(
                             enabled = enabled,
                             role = Role.Button,
                             onClick = { controller.close(action.onClick) },
                         )
-                        .padding(horizontal = DialogListRowPadding, vertical = 10.dp),
+                        .padding(horizontal = DialogHorizontalPadding, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = action.label,
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 16.sp,
+                            lineHeight = 22.sp,
+                        ),
                         color = if (enabled) {
                             palette.textPrimary
                         } else {
@@ -274,7 +245,14 @@ internal fun NetClashActionDialog(
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
+        NetClashPillButton(
+            text = stringResource(R.string.action_cancel),
+            onClick = { controller.close(onDismissRequest) },
+            modifier = Modifier.padding(horizontal = DialogHorizontalPadding),
+            style = NetClashPillStyle.Neutral,
+        )
+        Spacer(Modifier.height(20.dp))
     }
 }
 
@@ -367,7 +345,7 @@ internal fun NetClashConfirmDialog(
                 style = if (destructive) {
                     NetClashPillStyle.Destructive
                 } else {
-                    NetClashPillStyle.AccentOnNeutral
+                    NetClashPillStyle.Primary
                 },
             )
             Spacer(Modifier.height(12.dp))
@@ -500,6 +478,7 @@ private fun NetClashDialogCard(
     onDismissRequest: () -> Unit,
     visible: Boolean,
     modifier: Modifier = Modifier,
+    showCloseButton: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val palette = NetClashPalette.current
@@ -611,7 +590,7 @@ private fun NetClashDialogCard(
                                     text = title,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 52.dp),
+                                        .padding(horizontal = if (showCloseButton) 52.dp else 24.dp),
                                     style = MaterialTheme.typography.titleLarge.copy(
                                         fontSize = 18.sp,
                                         lineHeight = 24.sp,
@@ -622,12 +601,14 @@ private fun NetClashDialogCard(
                                 )
                                 content()
                             }
-                            DialogCloseButton(
-                                onClick = onDismissRequest,
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(top = 4.dp, end = 4.dp),
-                            )
+                            if (showCloseButton) {
+                                DialogCloseButton(
+                                    onClick = onDismissRequest,
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(top = 4.dp, end = 4.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -671,7 +652,6 @@ private enum class NetClashPillStyle {
     Primary,
     Neutral,
     Destructive,
-    AccentOnNeutral,
 }
 
 @Composable
@@ -685,133 +665,41 @@ private fun NetClashPillButton(
     val palette = NetClashPalette.current
     val isDark = LocalIsDarkTheme.current
     val shape = CircleShape
-    val backgroundBrush: Brush?
+    // 按钮样式对齐系统弹窗：纯色填充、无渐变、无描边、无投影。
+    // 主按钮实心 accent + 白字；中性（取消）按钮实心浅灰 + 主色字；破坏性按钮实心 error + 白字。
     val backgroundColor: Color
     val contentColor: Color
-    val borderColor: Color?
     when (style) {
         NetClashPillStyle.Primary -> {
-            backgroundBrush = if (enabled) {
-                Brush.linearGradient(
-                    listOf(
-                        lerp(palette.accent, Color.White, 0.16f),
-                        lerp(palette.accent, Color.Black, 0.18f),
-                    ),
-                )
-            } else {
-                null
-            }
-            backgroundColor = if (enabled) Color.Transparent else palette.accent.copy(alpha = 0.35f)
+            backgroundColor = if (enabled) palette.accent else palette.accent.copy(alpha = 0.35f)
             contentColor = Color.White
-            // 与中性按钮统一：主按钮同样带 1dp 描边（白色高光边，禁用时更淡）
-            borderColor = Color.White.copy(alpha = if (enabled) 0.28f else 0.10f)
         }
 
-        // 中性按钮：底色比弹窗底部（渐变到 surfaceCanvas）更亮一档，
-        // 浅色用内容卡片白、暗色在卡片色上提亮 10%，再配可见描边与细微贴边阴影，
-        // 避免按钮与弹窗底色融在一起、失去按钮语义。
         NetClashPillStyle.Neutral -> {
-            backgroundBrush = null
-            backgroundColor = if (isDark) {
-                lerp(palette.surfaceCard, Color.White, 0.10f)
-            } else {
-                palette.surfaceCard
+            backgroundColor = when {
+                !enabled -> if (isDark) {
+                    lerp(palette.surfaceCard, Color.White, 0.14f).copy(alpha = 0.55f)
+                } else {
+                    lerp(palette.surfaceCanvas, palette.controlOff, 0.30f).copy(alpha = 0.55f)
+                }
+                isDark -> lerp(palette.surfaceCard, Color.White, 0.14f)
+                else -> lerp(palette.surfaceCanvas, palette.controlOff, 0.30f)
             }
             contentColor = if (enabled) palette.textPrimary else palette.textSecondary.copy(alpha = 0.38f)
-            borderColor = if (isDark) {
-                Color.White.copy(alpha = 0.16f)
-            } else {
-                lerp(palette.divider, palette.controlOff, 0.45f)
-            }
         }
 
-        // 破坏性按钮：与主按钮对称的实心危险色（error 渐变 + 白色文字 + 白色高光描边），
-        // 让删除等破坏性操作在确认弹窗里与蓝色主按钮形成同等份量的视觉重心。
         NetClashPillStyle.Destructive -> {
-            backgroundBrush = if (enabled) {
-                Brush.linearGradient(
-                    listOf(
-                        lerp(palette.error, Color.White, 0.16f),
-                        lerp(palette.error, Color.Black, 0.18f),
-                    ),
-                )
-            } else {
-                null
-            }
-            backgroundColor = if (enabled) Color.Transparent else palette.error.copy(alpha = 0.35f)
+            backgroundColor = if (enabled) palette.error else palette.error.copy(alpha = 0.35f)
             contentColor = Color.White
-            borderColor = Color.White.copy(alpha = if (enabled) 0.28f else 0.10f)
         }
-
-        NetClashPillStyle.AccentOnNeutral -> {
-            backgroundBrush = null
-            backgroundColor = palette.surfaceSelected
-            contentColor = if (enabled) palette.accentStrong else palette.textSecondary.copy(alpha = 0.38f)
-            borderColor = palette.accent.copy(alpha = if (isDark) 0.28f else 0.16f)
-        }
-    }
-    val shadowModifier = when {
-        (style == NetClashPillStyle.Primary || style == NetClashPillStyle.Destructive) && enabled -> {
-            // 与中性按钮同款的贴边投影，让实心主按钮 / 危险按钮和取消按钮同样浮在卡片上；
-            // 再叠一层很淡的同色光晕（主按钮 accent、破坏性按钮 error）保留强调感
-            val glowColor = if (style == NetClashPillStyle.Destructive) palette.error else palette.accent
-            Modifier
-                .dropShadow(
-                    shape = shape,
-                    shadow = Shadow(
-                        radius = 8.dp,
-                        color = if (isDark) Color(0x80000000) else Color(0x3D0E1A2B),
-                        spread = 0.dp,
-                        offset = DpOffset(x = 0.dp, y = 3.dp),
-                    ),
-                )
-                .dropShadow(
-                    shape = shape,
-                    shadow = Shadow(
-                        radius = 16.dp,
-                        color = glowColor.copy(alpha = if (isDark) 0.32f else 0.22f),
-                        spread = 0.dp,
-                        offset = DpOffset(x = 0.dp, y = 8.dp),
-                    ),
-                )
-        }
-
-        style == NetClashPillStyle.Neutral && enabled -> {
-            // 键帽式贴边阴影，让中性/取消按钮在弹窗底部也保留轻微浮起感
-            Modifier.dropShadow(
-                shape = shape,
-                shadow = Shadow(
-                    radius = 4.dp,
-                    color = if (isDark) Color(0x66000000) else Color(0x240E1A2B),
-                    spread = 0.dp,
-                    offset = DpOffset(x = 0.dp, y = 2.dp),
-                ),
-            )
-        }
-
-        else -> Modifier
     }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .then(shadowModifier)
             .clip(shape)
-            .then(
-                if (backgroundBrush != null) {
-                    Modifier.background(backgroundBrush)
-                } else {
-                    Modifier.background(backgroundColor)
-                },
-            )
-            .then(
-                if (borderColor != null) {
-                    Modifier.border(1.dp, borderColor, shape)
-                } else {
-                    Modifier
-                },
-            )
+            .background(backgroundColor)
             .clickable(
                 enabled = enabled,
                 role = Role.Button,
@@ -848,27 +736,18 @@ internal fun NetClashRadioIndicator(
         label = "radioIndicatorColor",
     )
 
-    Canvas(modifier = modifier.size(22.dp)) {
-        val strokeWidth = 1.8.dp.toPx()
-        val outerRadius = size.minDimension / 2f - strokeWidth / 2f
-        if (selected) {
-            val color = activeColor.copy(alpha = alpha)
-            drawCircle(
-                color = color,
-                radius = outerRadius,
-                style = Stroke(width = strokeWidth),
-            )
-            drawCircle(
-                color = color,
-                radius = outerRadius * 0.52f,
-            )
+    Canvas(modifier = modifier.size(20.dp)) {
+        val strokeWidth = (if (selected) 2.dp else 1.4.dp).toPx()
+        val color = if (selected) {
+            activeColor.copy(alpha = alpha)
         } else {
-            drawCircle(
-                color = activeColor.copy(alpha = alpha),
-                radius = outerRadius,
-                style = Stroke(width = strokeWidth),
-            )
+            activeColor.copy(alpha = activeColor.alpha * 0.72f * alpha)
         }
+        drawCircle(
+            color = color,
+            radius = size.minDimension / 2f - strokeWidth / 2f,
+            style = Stroke(width = strokeWidth),
+        )
     }
 }
 

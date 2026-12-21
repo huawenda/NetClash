@@ -39,43 +39,32 @@ class MainApplication : Application() {
         clashDir.mkdirs()
 
         val updateDate = packageManager.getPackageInfo(packageName, 0).lastUpdateTime
-        val geoipFile = File(clashDir, "geoip.metadb")
-        if (geoipFile.exists() && geoipFile.lastModified() < updateDate) {
-            geoipFile.delete()
-        }
-        if (!geoipFile.exists()) {
-            FileOutputStream(geoipFile).use {
-                assets.open("geoip.metadb").copyTo(it)
+        val geoAssets = listOf(
+            "geoip.metadb" to "geoip.metadb",
+            "geosite.dat" to "geosite.dat",
+            "ASN.mmdb" to "ASN.mmdb",
+            "BundleMRS.7z" to "BundleMRS.7z",
+        )
+        for ((assetName, fileName) in geoAssets) {
+            val target = File(clashDir, fileName)
+            if (target.exists() && target.length() > 0L && target.lastModified() >= updateDate) {
+                continue
             }
-        }
-
-        val geositeFile = File(clashDir, "geosite.dat")
-        if (geositeFile.exists() && geositeFile.lastModified() < updateDate) {
-            geositeFile.delete()
-        }
-        if (!geositeFile.exists()) {
-            FileOutputStream(geositeFile).use {
-                assets.open("geosite.dat").copyTo(it)
-            }
-        }
-
-        val asnFile = File(clashDir, "ASN.mmdb")
-        if (asnFile.exists() && asnFile.lastModified() < updateDate) {
-            asnFile.delete()
-        }
-        if (!asnFile.exists()) {
-            FileOutputStream(asnFile).use {
-                assets.open("ASN.mmdb").copyTo(it)
-            }
-        }
-
-        val bundleMRSFile = File(clashDir, "BundleMRS.7z")
-        if (bundleMRSFile.exists() && bundleMRSFile.lastModified() < updateDate) {
-            bundleMRSFile.delete()
-        }
-        if (!bundleMRSFile.exists()) {
-            FileOutputStream(bundleMRSFile).use {
-                assets.open("BundleMRS.7z").copyTo(it)
+            // 主进程与 :background 进程会同时执行这里：先写进程独占临时文件再原子重命名，
+            // 避免两个进程同时写同一目标文件导致内容截断，进而让内核要么拒绝加载、要么联网重下。
+            val tmp = File(clashDir, "$fileName.${android.os.Process.myPid()}.tmp")
+            try {
+                FileOutputStream(tmp).use { out ->
+                    assets.open(assetName).use { input -> input.copyTo(out) }
+                }
+                if (target.exists()) target.delete()
+                if (!tmp.renameTo(target)) {
+                    tmp.copyTo(target, overwrite = true)
+                    tmp.delete()
+                }
+                target.setLastModified(System.currentTimeMillis())
+            } finally {
+                if (tmp.exists()) tmp.delete()
             }
         }
     }

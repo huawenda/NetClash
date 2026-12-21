@@ -1,0 +1,96 @@
+# AGENTS.md
+
+面向后续 AI 协作者的 NetClash 项目开发约定。动手前先读完本文件，再按任务查阅 `docs/`。
+
+## 项目概览
+
+- **NetClash**：基于 [ClashMetaForAndroid](https://github.com/MetaCubeX/ClashMetaForAndroid)（mihomo / Clash.Meta 内核）二次开发的 Android 客户端，使用 **Jetpack Compose + Material 3 Expressive** 重做全部 UI。
+- 分支：长期在 `feat/compose-ui` 开发；`main` 已与 `feat/compose-ui` 同步（含 31 个 UI 提交与 README 重写，2026-12-21）。
+- 应用信息：应用名 `NetClash`，包名 `com.netscope.clash`，`versionName = 2.11.38`，`versionCode = 211038`；`minSdk 21` / `targetSdk 35`；JDK 21；Kotlin 2.1.0、AGP 8.8.0、Compose 1.9.0、Material3 1.4.0、KSP。
+- Git remote：`origin` = `https://github.com/huawenda/NetClash`（私有仓库），`upstream` = `MetaCubeX/ClashMetaForAndroid`。
+- 模块：`app`（Compose UI + Activity 入口 `ComposeMainActivity`）、`service`（VpnService / TUN / `ClashManager` / kaidl IPC）、`core`（Kotlin bridge + `foss/golang/clash` mihomo + C/JNI `src/main/cpp/main.c`）、`common`、`design`、`hideapi`。
+- 入口页面：`app/src/main/java/com/github/kr328/clash/ui/NetClashApp.kt`（底部导航壳）；各页面位于 `ui/{home,proxy,profiles,settings,connections,logs,files,properties,access,appsettings,newprofile,providers,help,crash}`；共享组件在 `ui/components/`，主题在 `ui/theme/`。
+
+## 常用命令
+
+```bash
+# Debug 构建（离线即可）
+./gradlew :app:assembleAlphaDebug --offline
+# 产物：app/build/outputs/apk/alpha/debug/cmfa-2.11.38-alpha-arm64-v8a-debug.apk
+
+# 真机安装（设备 10AF1N17CX0048U / V2408A，411dp 宽）
+adb -s 10AF1N17CX0048U install -r app/build/outputs/apk/alpha/debug/cmfa-2.11.38-alpha-arm64-v8a-debug.apk
+
+# Release 构建（首次/清理后需联网，约 6 分钟；首次会下载 lint-gradle 并为 4 ABI 交叉编译 Go）
+./gradlew :app:assembleAlphaRelease
+# 产物目录：app/build/outputs/apk/alpha/release/
+```
+
+**构建坑（已踩）**
+- 不要加 `-Pandroid.injected.build.abi=...` —— 不会刷新 `outputs` 里的 APK，装到的还是旧包（2026-12-20）。
+- `assembleAlphaRelease --offline` 会失败：缺 `com.android.tools.lint:lint-gradle:31.8.0`；release 构建必须联网。
+- Release 无 `signing.properties` 时会回退 Android Debug 签名；仓库里的 `release.keystore` 密码未知，不要猜。**签名说明必须如实写进 Release notes**。
+- `local.properties`：`sdk.dir=D:\Android\Sdk`、`custom.application.id=com.netscope.clash`、`remove.suffix=true`。
+- Windows Git Bash 下 `adb push` 含中文/盘符路径时用 `MSYS_NO_PATHCONV=1`。
+- 每次构建后直接 `adb install -r` 到 `10AF1N17CX0048U` 再汇报（用户 2026-12-20 指令）；除非当轮另有要求，安装后不要自己截图，用户自行验收。若 `adb install` 无明显输出且耗时，先用 `dumpsys package com.netscope.clash | grep lastUpdateTime` 核对是否已装上，不要反复重试或长输出阻塞。
+
+## Release 发布规则（2026-12-21 起）
+
+- **只构建并上传 `cmfa-2.11.38-alpha-arm64-v8a-release.apk`（arm64-v8a 单 ABI release）**，不再附带 `armeabi-v7a` / `x86` / `x86_64` / `universal`。`v2.11.38-ui` 上的 5 个附件是旧规则产物。
+- 发布前必须有明确指令；流程：`gh release create <tag> -R huawenda/NetClash --title ... --notes-file ... <arm64 release apk>`，随后 `gh release view` 校验附件。
+- 版本 tag 沿用 `v<versionName>-ui` 形式（首个为 `v2.11.38-ui`）。发布说明包含：亮点列表、安装包表（实际只列 arm64）、包名/版本/系统要求、**测试签名说明**、已知限制。
+- GitHub 主页 = `main` 的 `README.md`。`main` 与 `feat/compose-ui` 应保持同步；改 README 时两分支一起快进推送。
+- 仓库主页描述：`NetClash - Clash Meta for Android 二次开发（Compose / Material 3 Expressive UI）`；topics：`android`、`clash`、`jetpack-compose`、`kotlin`、`material3`、`mihomo`。
+
+## Git 规则（严格）
+
+- **没有明确说「提交」就不 `git commit`；没有明确说「推送」就不 `git push`。** 改完留在工作区汇报即可。
+- 用户说「提交 推送」才一次完成 `git add -A` → `commit` → `push`，不再逐次确认；分开说就只做对应的动作；延续性指令只授权当次。
+- 不提交本地工具产物：`.workbuddy/`、`.miora`、`$null`、临时日志/脚本等。`.workbuddy/memory/` 是项目记忆，**不得删除 `.workbuddy` 目录**。
+- 不轻易 `--amend`、`reset --hard`、强推。
+
+## 测试边界
+
+- 常规测试无需申请：编译、`assembleAlphaDebug`、已有校验脚本、单元测试。
+- 实机 / 端到端操作（拉起界面、模拟点击、截图验收、自动化链路）默认需先获授权；用户报告具体 bug 的「定位→修复→验证」闭环内可自由用 adb/截图等一次性验证，但不扩展范围。
+- 不自行安装测试工具（playwright、puppeteer 等）。用户说「已生效/无异常」的不要再重复验证。
+- 实测优先：关键数据（文件大小、版本、像素）要实时读设备/文件，不凭记忆报数；能用用户一眼确认的系统级外观，直接告诉用户看哪里，不要反复换探针兜圈子。
+
+## UI / 设计约定
+
+- **视觉以 `docs/ui-design-spec.md` 为唯一规范来源**；动效方案见 `docs/ui-motion-spec.md`（阶段 0–5 已落地，**阶段 6 暂缓**待评审）；迁移进度见 `docs/ui-migration-progress.md`。改 UI 同步更新规范。
+- 设计语言：Telegram-inspired 但**不复制 Telegram 品牌/Logo/专有素材**；内容放卡片里、层级靠留白；一页一个主色；图标使用**真实品牌图标**（矢量 drawable），不要随意替换/删图标槽。
+- Token：`NetClashPalette` / `LocalIsDarkTheme`（`theme/Color.kt`、`Theme.kt`）；`NetClashSpacing`；`NetClashShapeTokens`（内容卡 `16dp`、hero 主卡/底部抽屉/对话框 `20dp`、工具图标 `9dp`、输入槽 `14dp` 为局部常量）；`NetClashDuration` / `NetClashEasing` / `LocalReducedMotion`（`theme/Motion.kt`）——减少动效时降级为淡入淡出或直接切换。
+- 页面顶距：首内容从 `inner.calculateTopPadding() + NetClashSpacing.pageTop`（`0dp`）开始，标题到首内容约 `20dp`；不要在内容头部再额外加 `top = sm`（实时连接页 2026-12-20 踩坑）。
+- 列表/内容刷新禁止整页闪烁；LazyColumn 实时刷新不要随便加 item key（锚定旧首项会跳/裁切），给列表 `clipToBounds()`。配置页切换用 `Crossfade/AnimatedContent` 内容过渡，不用全屏遮罩闪一下。
+- **弹窗体系**（`ui/components/NetClashDialog.kt`）：
+  - 统一 `NetClashDialogSurface`：`20dp` 圆角、中性卡片渐变（白 → 混 `surfaceCanvas`；暗色同理不加彩）、`1dp` 顶部高光描边、三层 `Modifier.dropShadow` 真实阴影（扩散 / 环境 / 贴边接触）。
+  - 必须保持 `app/src/main/res/values/themes.xml` 覆盖 `FloatingDialogWindowTheme`（`android:backgroundDimEnabled=false`、`windowClipToOutline=false`）关闭平台默认 dim；**不要**在代码里沿 `LocalView` 找 `DialogWindowProvider` 清 dim（Compose 1.9 Dialog 内容继承宿主 Activity 的 `LocalView`，找不到，会双重压暗导致阴影不可见）。
+  - 按钮：胶囊整宽 `min 52dp`，`16sp SemiBold`；主按钮 accent 渐变 + 白 `28%` 1dp 描边 + 贴边 `dropShadow` + 淡 accent 光晕；中性按钮白底（浅 `surfaceCard` / 暗 `surfaceCard` 提亮 `10%`）+ 可见描边（浅 `divider` 混 `45%` `controlOff` / 暗白 `16%`）+ 贴边阴影；破坏性按钮为实心 `error` 渐变 + 白字 + 白高光描边（与主按钮对称）；强调中性按钮 `surfaceSelected` + `accentStrong`。所有按钮组统一有 1dp 描边且与卡片底色可分辨。
+  - 选项/操作行：`surfaceCanvas` 内凹槽 + 1dp 细描边、`14dp` 圆角、最小 `52dp`、行距 `8dp`、列表左右 `12dp`；选中行 `surfaceSelected` + `accent` 描边 + `accentStrong` 文字。
+  - `NetClashTextField`：填充式内凹输入槽（`surfaceCanvas` 底 + `1dp` 描边，聚焦 `1.5dp` accent 且标签变 accent，错误 error；标签 12sp 内嵌槽顶；`16sp/22sp` 输入文字）；用于所有弹窗表单。
+- 弹窗按语义拆分：`NetClashOptionDialog` / `NetClashActionDialog` / `NetClashFormDialog` / `NetClashConfirmDialog` / `NetClashBusyDialog`；配置页忙碌弹窗仅在 `busy` 持续 >250ms 后才显示，避免快速切换闪遮罩。
+- 连接卡顶部状态胶囊右侧可显示网络类型胶囊（Wi‑Fi / 移动网络，`HomeViewModel.networkTransport`）。
+- 弹窗关闭按钮在右上角（44dp 热区、28dp `surfaceCanvas` 圆底 + `ic_close`）。
+
+## 关键业务实现备忘
+
+- **延迟检测**（`HomeViewModel.kt`）：四目标百度/腾讯/GitHub/Google；连接时走 Clash 本地 HTTP 代理（`ServiceStore.httpProxyHost/httpProxyPort`，应用侧 `Proxy.Type.HTTP`，避免应用流量绕过 VPN 拿直连 IP）。冷启动 `awaitLocalHttpProxy()` 必须校验端口 Socket 可达（旧端口残留会全部 `ConnectException` 不可达），最多等待约 10s；连接预热一轮后 `delay(500ms)` 跑正式轮发布结果；未连接自动检测只测百度/腾讯，手动全量。核心就绪轮询 `awaitClashReady()`（`queryProxyGroupNames` 成功）。
+- **实时连接**（`ui/connections/ConnectionsScreen.kt` + `core/src/main/golang/native/tunnel/statistic.go`）：`Clash.queryConnections()` 经 mihomo `statistic.DefaultManager` 快照，字段 id/host/destination/port/network/uid/package/rule/chains/upload/download/start；app 每秒 `withClash` 轮询，未连接显示占位（普通权限无法枚举系统 socket）。分类 tab：全部 / 直连 / 代理；直连类分组 = `chains` 最外层去 emoji 后为 `DIRECT` 或 `Direct`（含自定义 `🎯 Direct` 组），其余归代理；分组卡片**不再支持折叠**；组内按开始时间降序、组间按组名升序（避免按流量排序每秒跳动）；副标题只显示应用名 · TCP/UDP · 最终出口节点（`chains.first()`，去掉 emoji；出口为 DIRECT 或单段直连链路时不显示）；协议筛选选中时省略协议项。Go 侧改动用 `app.QuerySocketUid` 查 uid 并按连接 id 缓存。
+- **公网出口 / 延迟探测** 必须经本地 HTTP 代理，不要直连；`TunService` 始终启动 `TunModule.listenHttp()` 并将端口写入 `ServiceStore`。
+- **Compose ↔ Go 新增查询链路**：Go (`core/src/main/golang/native/...`) → C JNI (`core/src/main/cpp/main.c`) → `Bridge.kt` → `Clash.kt` → `IClashManager.kt` / `ClashManager.kt`（kaidl）→ app。模型放 `core/src/main/java/com/github/kr328/clash/core/model/`（Parcelable + Serializable）。
+- 主题/状态栏：`ComposeMainActivity` 用 `SideEffect` 按当前 `darkTheme` 设置 `isAppearanceLightStatusBars / isAppearanceLightNavigationBars = !darkTheme`，跟随 App 内强制主题切换。
+- 配置切换：主卡 `ActiveProfileSwap`（按 uuid 判重，新内容淡入 + 8dp 上移，旧内容淡出）；行列表 `NetClashContentSwap` 交叉淡出；点击触发 `haptics.tick()`。`NetClashContentSwap` 有可选 `contentKey`。
+- 图标/字符串：新增图标放 `app/src/main/res/drawable/*.xml`（矢量），字符串在 `app/src/main/res/values/strings.xml`（中文默认；`values-night` 仅主题资源）。
+
+## 本地记忆
+
+- 项目长期约定：`.workbuddy/memory/MEMORY.md`；每日工作日志：`.workbuddy/memory/YYYY-MM-DD.md`（追加写，不覆盖）。
+- 重大改动 / 决策 / 用户新规则完成后追加日志；长期规则同步 `MEMORY.md`；本文件（`AGENTS.md`）作为对外可提交的长期协作约定，新规则也应补进来。
+- 若用户明确要求「记住」项目外规则，再更新用户级记忆。
+
+## 协作偏好
+
+- 用中文、简洁直接、结构化（优先表格/清单），少客套。
+- 先查代码/设备再回答，不凭印象；报结论给真实数据（版本时间、文件大小、像素、通过项）。
+- 用户重视实测和亲自验收：UI 改动装到真机后等用户反馈，不要自称「效果已很好」。

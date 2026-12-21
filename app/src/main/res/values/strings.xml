@@ -7,11 +7,9 @@
     <string name="home_profile_none">未选择配置</string>
     <string name="home_action_connect">连接</string>
     <string name="home_action_disconnect">断开</string>
-    <string name="home_forwarded">已转发 %1$s</string>
     <string name="home_message_no_profile">请先导入配置</string>
     <string name="home_message_start_failed">启动失败</string>
     <string name="home_section_connection">连接状态</string>
-    <string name="home_section_traffic">流量</string>
     <string name="home_profile_label">当前配置</string>
     <string name="home_section_public_egress">公网出口</string>
     <string name="home_egress_ipv4">IPv4</string>
@@ -44,20 +42,12 @@
     <string name="home_latency_tencent">腾讯</string>
     <string name="home_latency_github">GitHub</string>
     <string name="home_latency_google">Google</string>
-    <string name="home_latency_test">检测</string>
-    <string name="home_latency_retest">重新检测</string>
-    <string name="home_latency_testing">检测中…</string>
     <string name="home_latency_timeout">超时</string>
     <string name="home_latency_unreachable">不可达</string>
     <string name="home_latency_failed">检测失败</string>
-    <string name="home_status_hint_no_profile">前往配置页选择或导入配置后即可连接</string>
-    <string name="home_status_hint_ready">配置已就绪，可以开始连接</string>
-    <string name="home_status_hint_connected">流量正通过当前配置转发</string>
     <string name="home_value_unavailable">-</string>
     <string name="home_exit_ip_loading">获取中…</string>
     <string name="home_traffic_forwarded">已转发流量</string>
-    <string name="home_traffic_hint_connected">每秒更新</string>
-    <string name="home_traffic_hint_idle">连接后开始统计</string>
 
     <string name="nav_home">首页</string>
     <string name="nav_proxy">代理</string>
@@ -85,7 +75,6 @@
     <string name="profiles_type_url">订阅</string>
     <string name="profiles_type_file">文件</string>
     <string name="profiles_type_external">外部</string>
-    <string name="profiles_badge_active">当前</string>
     <string name="profiles_badge_pending">未导入</string>
     <string name="profiles_action_update">更新</string>
     <string name="profiles_action_edit">编辑</string>

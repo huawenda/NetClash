@@ -22,6 +22,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import androidx.core.view.WindowCompat
 import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.design.model.DarkMode
 import com.github.kr328.clash.design.store.UiStore
@@ -74,6 +76,17 @@ class ComposeMainActivity : ComponentActivity() {
                 DarkMode.Auto -> systemDark
                 DarkMode.ForceLight -> false
                 DarkMode.ForceDark -> true
+            }
+
+            // 状态栏/导航栏图标与页面主题保持一致（暗色主题用亮色图标）
+            SideEffect {
+                WindowCompat.getInsetsController(
+                    this@ComposeMainActivity.window,
+                    rootView,
+                ).apply {
+                    isAppearanceLightStatusBars = !darkTheme
+                    isAppearanceLightNavigationBars = !darkTheme
+                }
             }
 
             NetClashTheme(darkTheme = darkTheme) {

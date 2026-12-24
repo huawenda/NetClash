@@ -292,7 +292,7 @@
 
 ## 6. 组件规范
 
-> **Miuix 组件映射**：主题由 `NetClashTheme` 内嵌 `MiuixTheme` 统一提供，`NetClashTypography` 映射到 Miuix `TextStyles`（`headline1` → `titleMedium`、`body2` → `bodyMedium`、`button` → `labelLarge` 等），NetClash 语义色映射到 Miuix `lightColorScheme/darkColorScheme`（`primary` → `accent`、`onSurface` → `textPrimary`、`surface` → `surfaceCanvas` 等）。基础控件优先复用 Miuix：开关 `Switch` / `SwitchPreference`、设置行 `BasicComponent` / `ArrowPreference`、输入框 `TextField`、按钮 `TextButton`、单选 `RadioButton`、弹窗 `WindowDialog`、底部抽屉 `WindowBottomSheet`、提示条 `SnackbarHost`。下拉菜单因依赖锚点定位与自定义前导图标/分隔线，仍保留自绘 `NetClashDropdownMenu`；底部悬浮导航与顶栏为项目定制视觉，保留自绘并用同一套 Miuix 配色。
+> **Miuix 组件映射**：主题由 `NetClashTheme` 内嵌 `MiuixTheme` 统一提供，`NetClashTypography` 映射到 Miuix `TextStyles`（`headline1` → `titleMedium`、`body2` → `bodyMedium`、`button` → `labelLarge` 等），NetClash 语义色映射到 Miuix `lightColorScheme/darkColorScheme`（`primary` → `accent`、`onSurface` → `textPrimary`、`surface` → `surfaceCanvas` 等）。基础控件优先复用 Miuix：开关 `Switch` / `SwitchPreference`、设置行 `BasicComponent` / `ArrowPreference`、输入框 `TextField`、按钮 `TextButton`、单选 `RadioButton`、弹窗 `WindowDialog`、底部抽屉 `WindowBottomSheet`、顶栏动作胶囊 `FloatingToolbar`、提示条 `SnackbarHost`。下拉菜单因依赖锚点定位与自定义前导图标/分隔线，仍保留自绘 `NetClashDropdownMenu`（白底 + 柔和阴影浮层，不套 Miuix 无阴影弹层）；底部悬浮导航与顶栏标题/返回区为项目定制视觉，保留自绘并用同一套 Miuix 配色。
 
 ### 6.1 GroupedCard
 

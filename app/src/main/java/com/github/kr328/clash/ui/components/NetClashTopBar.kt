@@ -9,6 +9,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,6 +43,7 @@ import com.github.kr328.clash.ui.theme.NetClashDuration
 import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashSpacing
+import top.yukonga.miuix.kmp.basic.FloatingToolbar
 import top.yukonga.miuix.kmp.basic.IconButton
 
 @Composable
@@ -124,8 +126,11 @@ internal fun NetClashTopBar(
             }
 
             if (actions != null) {
-                FloatingSurface(
+                FloatingToolbar(
                     modifier = Modifier.align(Alignment.CenterEnd),
+                    color = palette.surfaceFloating,
+                    outSidePadding = PaddingValues(0.dp),
+                    cornerRadius = NetClashSpacing.topBarActionPillHeight / 2,
                 ) {
                     Row(
                         modifier = Modifier

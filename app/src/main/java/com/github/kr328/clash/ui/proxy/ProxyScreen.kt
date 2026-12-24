@@ -76,7 +76,7 @@ import com.github.kr328.clash.ui.components.SectionHeader
 import com.github.kr328.clash.ui.components.SettingDivider
 import com.github.kr328.clash.ui.components.motion.NetClashContentSwap
 import com.github.kr328.clash.ui.components.motion.NetClashFadeVisibility
-import com.github.kr328.clash.ui.components.motion.NetClashSegmentedSelector
+import com.github.kr328.clash.ui.components.NetClashTabRow
 import com.github.kr328.clash.ui.components.motion.netClashAnimateItem
 import com.github.kr328.clash.ui.theme.LATENCY_FAST_MS
 import com.github.kr328.clash.ui.theme.LATENCY_SLOW_MS
@@ -316,7 +316,7 @@ private fun ModeSelector(
     val labels = modes.map { stringResource(it.second) }
     val selectedIndex = modes.indexOfFirst { it.first == mode }
 
-    NetClashSegmentedSelector(
+    NetClashTabRow(
         options = labels,
         selectedIndex = selectedIndex,
         onSelect = { index -> onSetMode(modes[index].first) },

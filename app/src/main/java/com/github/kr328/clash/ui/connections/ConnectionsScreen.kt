@@ -60,7 +60,7 @@ import com.github.kr328.clash.ui.splitLeadingEmoji
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.SettingDivider
 import com.github.kr328.clash.ui.components.SettingsSection
-import com.github.kr328.clash.ui.components.motion.NetClashSegmentedSelector
+import com.github.kr328.clash.ui.components.NetClashTabRow
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
@@ -604,7 +604,7 @@ private fun CategoryFilterSelector(
         stringResource(R.string.connections_filter_proxy),
     )
 
-    NetClashSegmentedSelector(
+    NetClashTabRow(
         options = options,
         selectedIndex = selectedIndex,
         onSelect = onSelect,

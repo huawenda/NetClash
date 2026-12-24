@@ -3,6 +3,7 @@ package com.github.kr328.clash.ui.components.motion
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,10 +22,12 @@ fun Modifier.netClashPressScale(
     interactionSource: MutableInteractionSource,
     enabled: Boolean = true,
     pressedScale: Float = 0.96f,
+    includeHover: Boolean = false,
 ): Modifier {
     val pressed by interactionSource.collectIsPressedAsState()
+    val hovered by interactionSource.collectIsHoveredAsState()
     val reduced = LocalReducedMotion.current
-    val active = pressed && enabled && !reduced
+    val active = (pressed || (includeHover && hovered)) && enabled && !reduced
     val scale by animateFloatAsState(
         targetValue = if (active) pressedScale else 1f,
         animationSpec = tween(

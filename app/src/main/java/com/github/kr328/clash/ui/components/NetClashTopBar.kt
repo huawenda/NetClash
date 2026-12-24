@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -199,35 +200,50 @@ internal fun NetClashTopBarAction(
                 width = NetClashSpacing.topBarActionItemWidth,
                 height = NetClashSpacing.topBarActionPillHeight,
             )
-            .netClashPressScale(interaction, enabled = enabled && !loading, pressedScale = 0.94f)
-            .clip(CircleShape)
-            .clickable(
-                interactionSource = interaction,
-                indication = indication,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
+            .netClashPressScale(
+                interaction,
+                enabled = enabled && !loading,
+                pressedScale = 0.94f,
+                includeHover = true,
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Crossfade(
-            targetState = loading,
-            animationSpec = tween(NetClashDuration.Micro, easing = NetClashEasing.Standard),
-            label = "topBarActionLoading",
-        ) { isLoading ->
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    color = contentColor,
-                    strokeWidth = 2.dp,
-                )
-            } else {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = contentDescription,
-                    modifier = Modifier.size(NetClashSpacing.topBarIconSize),
-                    tint = contentColor,
-                )
+        // 所有交互高亮（press、松手 200ms 残留、hover、focus、holdDown）均由 MiuixIndication
+        // 按 clickable 节点整尺寸绘制。胶囊左端为 R23dp 半圆，按钮圆心相对其偏 2dp，
+        // 内缩 2dp 才能保证高亮边缘在任何角度都不接触胶囊边框。
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(2.dp)
+                .clip(CircleShape)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = indication,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Crossfade(
+                targetState = loading,
+                animationSpec = tween(NetClashDuration.Micro, easing = NetClashEasing.Standard),
+                label = "topBarActionLoading",
+            ) { isLoading ->
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = contentColor,
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = contentDescription,
+                        modifier = Modifier.size(NetClashSpacing.topBarIconSize),
+                        tint = contentColor,
+                    )
+                }
             }
         }
     }

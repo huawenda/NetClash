@@ -12,10 +12,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
+import top.yukonga.miuix.kmp.theme.darkColorScheme
+import top.yukonga.miuix.kmp.theme.lightColorScheme
 
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
 val LocalNetClashColors = staticCompositionLocalOf { NetClashLightColors }
@@ -61,6 +67,75 @@ object NetClashPalette {
  * material3 1.4.0 的 `MaterialExpressiveTheme` 与 `MotionScheme` 仍是 internal，
  * 这里使用标准 `MaterialTheme`，动效规格由 `NetClashMotion` 提供。
  */
+/** 将 NetClash 语义色映射到 Miuix 配色，使 Miuix 组件与现有页面共用同一套颜色。 */
+private fun miuixLightColors(p: NetClashColors) = lightColorScheme(
+    primary = p.accent,
+    onPrimary = Color.White,
+    primaryVariant = p.accent,
+    onPrimaryVariant = p.accentText,
+    primaryContainer = p.accent,
+    onPrimaryContainer = Color.White,
+    secondary = p.surfaceCanvas,
+    onSecondary = p.textPrimary,
+    secondaryContainer = p.surfaceCanvas,
+    onSecondaryContainer = p.textPrimary,
+    secondaryContainerVariant = p.surfaceCanvas,
+    tertiaryContainer = p.surfaceSelected,
+    onTertiaryContainer = p.accentStrong,
+    background = p.surfaceCanvas,
+    onBackground = p.textPrimary,
+    surface = p.surfaceCanvas,
+    onSurface = p.textPrimary,
+    surfaceVariant = p.surfaceCard,
+    onSurfaceSecondary = p.textSecondary,
+    surfaceContainer = p.surfaceCard,
+    onSurfaceContainer = p.textPrimary,
+    onSurfaceContainerVariant = p.textSecondary,
+    surfaceContainerHigh = p.surfaceCanvas,
+    surfaceContainerHighest = p.divider,
+    outline = p.controlOff,
+    dividerLine = p.divider,
+    error = p.error,
+    onError = Color.White,
+    errorContainer = p.surfaceCard,
+    onErrorContainer = p.error,
+    windowDimming = Color(0xFF0B1524).copy(alpha = 0.38f),
+)
+
+private fun miuixDarkColors(p: NetClashColors) = darkColorScheme(
+    primary = p.accent,
+    onPrimary = Color.White,
+    primaryVariant = p.accent,
+    onPrimaryVariant = p.accentText,
+    primaryContainer = p.accent,
+    onPrimaryContainer = Color.White,
+    secondary = p.surfaceCanvas,
+    onSecondary = p.textPrimary,
+    secondaryContainer = p.surfaceCanvas,
+    onSecondaryContainer = p.textPrimary,
+    secondaryContainerVariant = p.surfaceFloating,
+    tertiaryContainer = p.surfaceSelected,
+    onTertiaryContainer = p.accentStrong,
+    background = p.surfaceCanvas,
+    onBackground = p.textPrimary,
+    surface = p.surfaceCanvas,
+    onSurface = p.textPrimary,
+    surfaceVariant = p.surfaceCard,
+    onSurfaceSecondary = p.textSecondary,
+    surfaceContainer = p.surfaceCard,
+    onSurfaceContainer = p.textPrimary,
+    onSurfaceContainerVariant = p.textSecondary,
+    surfaceContainerHigh = p.surfaceFloating,
+    surfaceContainerHighest = p.divider,
+    outline = p.controlOff,
+    dividerLine = p.divider,
+    error = p.error,
+    onError = Color.White,
+    errorContainer = p.surfaceCard,
+    onErrorContainer = p.error,
+    windowDimming = Color(0xFF04080E).copy(alpha = 0.62f),
+)
+
 @Composable
 fun NetClashTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -68,17 +143,27 @@ fun NetClashTheme(
 ) {
     val palette = if (darkTheme) NetClashDarkColors else NetClashLightColors
     val reducedMotion = rememberReducedMotion()
-
-    MaterialTheme(
-        colorScheme = if (darkTheme) NetClashDarkColorScheme else NetClashLightColorScheme,
-        typography = NetClashTypography,
-        shapes = NetClashShapes,
-    ) {
-        CompositionLocalProvider(
-            LocalIsDarkTheme provides darkTheme,
-            LocalNetClashColors provides palette,
-            LocalReducedMotion provides reducedMotion,
-            content = content,
+    val controller = remember(darkTheme) {
+        ThemeController(
+            ColorSchemeMode.System,
+            isDark = darkTheme,
+            lightColors = miuixLightColors(NetClashLightColors),
+            darkColors = miuixDarkColors(NetClashDarkColors),
         )
+    }
+
+    MiuixTheme(controller = controller) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) NetClashDarkColorScheme else NetClashLightColorScheme,
+            typography = NetClashTypography,
+            shapes = NetClashShapes,
+        ) {
+            CompositionLocalProvider(
+                LocalIsDarkTheme provides darkTheme,
+                LocalNetClashColors provides palette,
+                LocalReducedMotion provides reducedMotion,
+                content = content,
+            )
+        }
     }
 }

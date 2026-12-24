@@ -73,15 +73,15 @@ adb -s 10AF1N17CX0048U install -r app/build/outputs/apk/alpha/debug/cmfa-2.11.38
 - Token：`NetClashPalette` / `LocalIsDarkTheme`（`theme/Color.kt`、`Theme.kt`）；`NetClashSpacing`；`NetClashShapeTokens`（内容卡 `16dp`、hero 主卡/底部抽屉/对话框 `20dp`、工具图标 `9dp`、输入槽 `14dp` 为局部常量）；`NetClashDuration` / `NetClashEasing` / `LocalReducedMotion`（`theme/Motion.kt`）——减少动效时降级为淡入淡出或直接切换。
 - 页面顶距：首内容从 `inner.calculateTopPadding() + NetClashSpacing.pageTop`（`0dp`）开始，标题到首内容约 `20dp`；不要在内容头部再额外加 `top = sm`（实时连接页 2026-12-20 踩坑）。
 - 列表/内容刷新禁止整页闪烁；LazyColumn 实时刷新不要随便加 item key（锚定旧首项会跳/裁切），给列表 `clipToBounds()`。配置页切换用 `Crossfade/AnimatedContent` 内容过渡，不用全屏遮罩闪一下。
+- **Miuix 迁移（miuix 分支）**：工具链已升级 Gradle 9.9.4 / AGP 9.5.3 / Kotlin 2.5.0 / KSP 2.3.15 / Compose 1.13.1 / compileSdk `android-37.2` / minSdk 24；`gradle.properties` 临时 `android.newDsl=false` + `android.builtInKotlin=false` 沿用旧 DSL 与外部 Kotlin 插件（AGP 10 前需迁移）。`NetClashTheme` 内嵌 `MiuixTheme`，将 NetClash 语义色映射到 Miuix `lightColorScheme/darkColorScheme`，两套主题共用同色。依赖 `top.yukonga.miuix.kmp:miuix-ui-android / miuix-preference-android / miuix-icons-symbol-android:0.9.5-rc06`（实验版，API 可能变）。临时验证页 `ui/miuix/MiuixProbeScreen.kt` 通过 `am start -n com.netscope.clash/com.github.kr328.clash.MainActivityAlias --ez miuix_probe true` 拉起，正式迁移完可移除。
 - **弹窗体系**（`ui/components/NetClashDialog.kt`）：
-  - 统一 `NetClashDialogSurface`：`20dp` 圆角、中性卡片渐变（白 → 混 `surfaceCanvas`；暗色同理不加彩）、`1dp` 顶部高光描边、三层 `Modifier.dropShadow` 真实阴影（扩散 / 环境 / 贴边接触）。
-  - 必须保持 `app/src/main/res/values/themes.xml` 覆盖 `FloatingDialogWindowTheme`（`android:backgroundDimEnabled=false`、`windowClipToOutline=false`）关闭平台默认 dim；**不要**在代码里沿 `LocalView` 找 `DialogWindowProvider` 清 dim（Compose 1.9 Dialog 内容继承宿主 Activity 的 `LocalView`，找不到，会双重压暗导致阴影不可见）。
-  - 按钮：胶囊整宽 `min 52dp`，`16sp SemiBold`；主按钮 accent 渐变 + 白 `28%` 1dp 描边 + 贴边 `dropShadow` + 淡 accent 光晕；中性按钮白底（浅 `surfaceCard` / 暗 `surfaceCard` 提亮 `10%`）+ 可见描边（浅 `divider` 混 `45%` `controlOff` / 暗白 `16%`）+ 贴边阴影；破坏性按钮为实心 `error` 渐变 + 白字 + 白高光描边（与主按钮对称）；强调中性按钮 `surfaceSelected` + `accentStrong`。所有按钮组统一有 1dp 描边且与卡片底色可分辨。
-  - 选项/操作行：`surfaceCanvas` 内凹槽 + 1dp 细描边、`14dp` 圆角、最小 `52dp`、行距 `8dp`、列表左右 `12dp`；选中行 `surfaceSelected` + `accent` 描边 + `accentStrong` 文字。
-  - `NetClashTextField`：填充式内凹输入槽（`surfaceCanvas` 底 + `1dp` 描边，聚焦 `1.5dp` accent 且标签变 accent，错误 error；标签 12sp 内嵌槽顶；`16sp/22sp` 输入文字）；用于所有弹窗表单。
+  - 统一使用 Miuix `WindowDialog` 底层图材质与动效（`DialogMotion.Default`，手机贴底、大屏居中），背景色显式指定 `surfaceCard` 以与内凹输入槽区分；Miuix 自动清除平台默认 dim，不再需要 `themes.xml` 的 `FloatingDialogWindowTheme` 覆写，也不要叠加自绘遮罩。
+  - 标题由 `WindowDialog(title = ...)` 渲染，不再显示右上角关闭按钮；`NetClashDialogController` 退场延迟 `240ms` 等待 Miuix 约 `200ms` 退场动画完成。
+  - 按钮复用 Miuix `TextButton` + `TextButtonColors`：主按钮实心 `accent` + 白字，中性取消实心浅灰 + 主色字，破坏性实心 `error` + 白字，胶囊整宽 `min 52dp`；禁用淡化。
+  - 选项/操作行：平铺列表 + `1dp` 极细分隔线（左右 `20dp`）、行高 `56dp`；单选指示用 Miuix `RadioButton`（选中蓝色对勾）。选项/操作弹窗底部留整宽中性「取消」。
+  - `NetClashTextField` 复用 Miuix `TextField`（`surfaceCanvas` 底、`accent` 聚焦描边、`error` 错误描边与说明，保留 label/placeholder/supportingText/isError 兼容参数）；用于所有弹窗表单。
 - 弹窗按语义拆分：`NetClashOptionDialog` / `NetClashActionDialog` / `NetClashFormDialog` / `NetClashConfirmDialog` / `NetClashBusyDialog`；配置页忙碌弹窗仅在 `busy` 持续 >250ms 后才显示，避免快速切换闪遮罩。
 - 连接卡顶部状态胶囊右侧可显示网络类型胶囊（Wi‑Fi / 移动网络，`HomeViewModel.networkTransport`）。
-- 弹窗关闭按钮在右上角（44dp 热区、28dp `surfaceCanvas` 圆底 + `ic_close`）。
 
 ## 关键业务实现备忘
 

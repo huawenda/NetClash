@@ -74,6 +74,10 @@ import com.github.kr328.clash.ui.theme.NetClashDuration
 import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
+import top.yukonga.miuix.kmp.basic.RadioButton
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextButtonColors
+import top.yukonga.miuix.kmp.window.WindowDialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -163,8 +167,9 @@ internal fun <T> NetClashOptionDialog(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.size(12.dp))
-                    NetClashRadioIndicator(
+                    RadioButton(
                         selected = isSelected,
+                        onClick = { controller.close { onSelect(value) } },
                         enabled = enabled,
                     )
                 }
@@ -371,7 +376,8 @@ private fun rememberDialogController(): NetClashDialogController {
     return remember(scope, reduced) {
         NetClashDialogController(
             scope = scope,
-            exitDelayMillis = if (reduced) 80L else NetClashDuration.PressOut.toLong(),
+            // Miuix WindowDialog 退场约 200ms，等待其动画完成后再卸载调用方弹窗
+            exitDelayMillis = 240L,
         )
     }
 }
@@ -481,169 +487,21 @@ private fun NetClashDialogCard(
     showCloseButton: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val palette = NetClashPalette.current
-    val isDark = LocalIsDarkTheme.current
-    val reduced = LocalReducedMotion.current
-
-    Dialog(
+    // Miuix 窗口级弹窗：自带 HyperOS 材质、遮罩、动效与系统返回关闭，
+    // 并自动清除平台 Dialog 默认 dim；showCloseButton 保留仅为兼容调用方。
+    WindowDialog(
+        show = visible,
+        title = title,
+        backgroundColor = NetClashPalette.current.surfaceCard,
         onDismissRequest = onDismissRequest,
-        properties = DialogProperties(
-            dismissOnBackPress = true,
-            dismissOnClickOutside = false,
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
-        ),
+        modifier = modifier,
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            AnimatedVisibility(
-                visible = visible,
-                enter = fadeIn(
-                    tween(
-                        if (reduced) 80 else NetClashDuration.Short,
-                        easing = NetClashEasing.Standard,
-                    ),
-                ),
-                exit = fadeOut(
-                    tween(
-                        if (reduced) 80 else NetClashDuration.PressOut,
-                        easing = NetClashEasing.Standard,
-                    ),
-                ),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(dialogScrimColor(isDark))
-                        .pointerInput(onDismissRequest) {
-                            detectTapGestures(onTap = { onDismissRequest() })
-                        },
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .imePadding()
-                    .systemBarsPadding()
-                    .padding(horizontal = DialogOuterPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                AnimatedVisibility(
-                    visible = visible,
-                    enter = if (reduced) {
-                        fadeIn(tween(80))
-                    } else {
-                        fadeIn(
-                            tween(
-                                NetClashDuration.Medium,
-                                easing = NetClashEasing.Standard,
-                            ),
-                        ) + scaleIn(
-                            initialScale = 0.94f,
-                            animationSpec = tween(
-                                NetClashDuration.Medium,
-                                easing = NetClashEasing.EmphasizedDecelerate,
-                            ),
-                        ) + slideInVertically(
-                            animationSpec = tween(
-                                NetClashDuration.Medium,
-                                easing = NetClashEasing.EmphasizedDecelerate,
-                            ),
-                            initialOffsetY = { it -> it / 16 },
-                        )
-                    },
-                    exit = if (reduced) {
-                        fadeOut(tween(80))
-                    } else {
-                        fadeOut(
-                            tween(NetClashDuration.PressOut, easing = NetClashEasing.Standard),
-                        ) + scaleOut(
-                            targetScale = 0.97f,
-                            animationSpec = tween(
-                                NetClashDuration.PressOut,
-                                easing = NetClashEasing.EmphasizedAccelerate,
-                            ),
-                        ) + slideOutVertically(
-                            animationSpec = tween(
-                                NetClashDuration.PressOut,
-                                easing = NetClashEasing.EmphasizedAccelerate,
-                            ),
-                            targetOffsetY = { it -> it / 16 },
-                        )
-                    },
-                ) {
-                    NetClashDialogSurface(
-                        modifier = modifier
-                            .widthIn(max = DialogMaxWidth)
-                            .fillMaxWidth()
-                            .pointerInput(Unit) {
-                                detectTapGestures { }
-                            },
-                    ) {
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .verticalScroll(rememberScrollState()),
-                            ) {
-                                Spacer(Modifier.height(24.dp))
-                                Text(
-                                    text = title,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = if (showCloseButton) 52.dp else 24.dp),
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontSize = 18.sp,
-                                        lineHeight = 24.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    ),
-                                    color = palette.textPrimary,
-                                    textAlign = TextAlign.Center,
-                                )
-                                content()
-                            }
-                            if (showCloseButton) {
-                                DialogCloseButton(
-                                    onClick = onDismissRequest,
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(top = 4.dp, end = 4.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DialogCloseButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val palette = NetClashPalette.current
-
-    Box(
-        modifier = modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
+        Column(
             modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(palette.surfaceCanvas),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
         ) {
-            AutoMirroredIcon(
-                resId = R.drawable.ic_close,
-                contentDescription = stringResource(R.string.action_close),
-                modifier = Modifier.size(15.dp),
-                tint = palette.textSecondary,
-            )
+            content()
         }
     }
 }
@@ -664,9 +522,6 @@ private fun NetClashPillButton(
 ) {
     val palette = NetClashPalette.current
     val isDark = LocalIsDarkTheme.current
-    val shape = CircleShape
-    // 按钮样式对齐系统弹窗：纯色填充、无渐变、无描边、无投影。
-    // 主按钮实心 accent + 白字；中性（取消）按钮实心浅灰 + 主色字；破坏性按钮实心 error + 白字。
     val backgroundColor: Color
     val contentColor: Color
     when (style) {
@@ -694,61 +549,19 @@ private fun NetClashPillButton(
         }
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clip(shape)
-            .background(backgroundColor)
-            .clickable(
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-            ),
-            color = contentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
-internal fun NetClashRadioIndicator(
-    selected: Boolean,
-    enabled: Boolean = true,
-    modifier: Modifier = Modifier,
-) {
-    val palette = NetClashPalette.current
-    val alpha = if (enabled) 1f else 0.38f
-    val activeColor by animateColorAsState(
-        targetValue = if (selected) palette.accent else palette.controlOff,
-        animationSpec = tween(NetClashDuration.Micro, easing = NetClashEasing.Standard),
-        label = "radioIndicatorColor",
+    TextButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        enabled = enabled,
+        colors = TextButtonColors(
+            color = backgroundColor,
+            disabledColor = backgroundColor,
+            textColor = contentColor,
+            disabledTextColor = contentColor,
+        ),
+        minHeight = 52.dp,
     )
-
-    Canvas(modifier = modifier.size(20.dp)) {
-        val strokeWidth = (if (selected) 2.dp else 1.4.dp).toPx()
-        val color = if (selected) {
-            activeColor.copy(alpha = alpha)
-        } else {
-            activeColor.copy(alpha = activeColor.alpha * 0.72f * alpha)
-        }
-        drawCircle(
-            color = color,
-            radius = size.minDimension / 2f - strokeWidth / 2f,
-            style = Stroke(width = strokeWidth),
-        )
-    }
 }
 
 /** 忙碌弹窗：与普通弹窗同一材质，无操作按钮，禁止返回与点击外部关闭。 */

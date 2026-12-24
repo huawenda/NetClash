@@ -45,6 +45,7 @@ subprojects {
 
     extensions.configure<BaseExtension> {
         buildFeatures.buildConfig = true
+        buildFeatures.resValues = true
         defaultConfig {
             if (isApp) {
                 val customApplicationId = queryConfigProperty("custom.application.id") as? String?
@@ -56,7 +57,7 @@ subprojects {
                 else "com.github.kr328.clash.$name"
             }
 
-            minSdk = 21
+            minSdk = 24
             targetSdk = 35
 
             versionName = "2.11.38"
@@ -78,13 +79,15 @@ subprojects {
             if (!isApp) {
                 consumerProguardFiles("consumer-rules.pro")
             } else {
-                setProperty("archivesBaseName", "cmfa-$versionName")
+                project.extensions.configure<org.gradle.api.plugins.BasePluginExtension> {
+                    archivesName.set("cmfa-$versionName")
+                }
             }
         }
 
         ndkVersion = "29.0.14206865"
 
-        compileSdkVersion(defaultConfig.targetSdk!!)
+        compileSdkVersion("android-37.2")
 
         if (isApp) {
             packagingOptions {

@@ -34,6 +34,10 @@ dependencies {
     implementation(libs.androidx.window.core)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+
+    implementation(libs.miuix.ui)
+    implementation(libs.miuix.preference)
+    implementation(libs.miuix.icons)
 }
 
 tasks.getByName("clean", type = Delete::class) {

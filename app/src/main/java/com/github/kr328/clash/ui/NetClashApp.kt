@@ -476,10 +476,9 @@ private fun FloatingNavigationBar(
                                 role = Role.Tab,
                                 onClick = { onSelect(destination) },
                             )
-                            .padding(
-                                horizontal = NetClashSpacing.sm,
-                                vertical = NetClashSpacing.xs,
-                            ),
+                            // 48dp 行高内需容纳 24dp 图标 + 4dp 间距 + 标签行高（labelSmall 16dp）= 44dp；
+                            // 只保留左右内边距，垂直不再加 padding，否则 Text 会被压到 12dp 高、裁掉标签底部笔画。
+                            .padding(horizontal = NetClashSpacing.sm),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {

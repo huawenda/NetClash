@@ -27,10 +27,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import com.github.kr328.clash.ui.components.NetClashCard
+import com.github.kr328.clash.ui.components.NetClashCircularProgress as CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -75,7 +73,6 @@ import com.github.kr328.clash.ui.profiles.queryDisplayName
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
-import io.github.g00fy2.quickie.QRResult
 import io.github.g00fy2.quickie.QRResult.QRError
 import io.github.g00fy2.quickie.QRResult.QRMissingPermission
 import io.github.g00fy2.quickie.QRResult.QRSuccess
@@ -442,14 +439,7 @@ private fun CreatingOverlay(
                 .background(Color.Black.copy(alpha = 0.28f)),
             contentAlignment = Alignment.Center,
         ) {
-            Card(
-                shape = NetClashShapeTokens.card,
-                colors = CardDefaults.cardColors(
-                    containerColor = palette.surfaceCard,
-                    contentColor = palette.textPrimary,
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-            ) {
+            NetClashCard() {
                 Column(
                     modifier = Modifier.padding(
                         horizontal = NetClashSpacing.xl,

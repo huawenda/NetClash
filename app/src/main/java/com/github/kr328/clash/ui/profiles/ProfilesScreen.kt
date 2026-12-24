@@ -32,22 +32,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import com.github.kr328.clash.ui.components.NetClashCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import com.github.kr328.clash.ui.components.NetClashSnackbarHost
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -77,11 +71,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.kr328.clash.R
@@ -114,7 +105,6 @@ import com.github.kr328.clash.ui.components.SettingDivider
 import com.github.kr328.clash.ui.theme.LocalIsDarkTheme
 import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashPalette
-import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
 import kotlinx.coroutines.delay
 import java.util.concurrent.TimeUnit
@@ -404,14 +394,9 @@ private fun ProfilesGroupCard(
 ) {
     val palette = NetClashPalette.current
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = NetClashShapeTokens.card,
-        colors = CardDefaults.cardColors(
-            containerColor = palette.surfaceCard,
-            contentColor = palette.textPrimary,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    NetClashCard(
+
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             SectionHeader(
@@ -1010,14 +995,9 @@ private fun ImportActionsCard(
 ) {
     val palette = NetClashPalette.current
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = NetClashShapeTokens.card,
-        colors = CardDefaults.cardColors(
-            containerColor = palette.surfaceCard,
-            contentColor = palette.textPrimary,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    NetClashCard(
+
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             SectionHeader(title = stringResource(R.string.profiles_section_import))
@@ -1120,14 +1100,9 @@ private fun EmptyProfilesCard(
 ) {
     val palette = NetClashPalette.current
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = NetClashShapeTokens.card,
-        colors = CardDefaults.cardColors(
-            containerColor = palette.surfaceCard,
-            contentColor = palette.textPrimary,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    NetClashCard(
+
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             SectionHeader(title = stringResource(R.string.profiles_section_profiles))

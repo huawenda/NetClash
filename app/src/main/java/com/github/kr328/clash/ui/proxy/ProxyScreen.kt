@@ -31,8 +31,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import com.github.kr328.clash.ui.components.NetClashCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -55,7 +54,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -284,13 +282,9 @@ private fun ModeCard(
         TunnelState.Mode.Direct to R.string.proxy_mode_direct,
     )
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = NetClashShapeTokens.card,
-        colors = CardDefaults.cardColors(
-            containerColor = NetClashPalette.current.surfaceCard,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    NetClashCard(
+
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             SectionHeader(title = stringResource(R.string.proxy_section_mode))
@@ -352,13 +346,9 @@ private fun GroupCard(
         label = "groupArrowRotation",
     )
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = NetClashShapeTokens.card,
-        colors = CardDefaults.cardColors(
-            containerColor = palette.surfaceCard,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    NetClashCard(
+
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             SectionHeader(title = stringResource(R.string.proxy_section_groups))
@@ -534,13 +524,9 @@ private fun NodeCard(
         gridState.scrollToItem(0)
     }
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = NetClashShapeTokens.card,
-        colors = CardDefaults.cardColors(
-            containerColor = palette.surfaceCard,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    NetClashCard(
+
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             SectionHeader(
@@ -950,13 +936,9 @@ private fun hasAvailableDelay(delay: Int): Boolean = delay in 0..Short.MAX_VALUE
 
 @Composable
 private fun EmptyProxyCard(modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = NetClashShapeTokens.card,
-        colors = CardDefaults.cardColors(
-            containerColor = NetClashPalette.current.surfaceCard,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    NetClashCard(
+
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             SectionHeader(title = stringResource(R.string.proxy_section_groups))

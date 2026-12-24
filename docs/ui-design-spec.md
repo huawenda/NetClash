@@ -189,7 +189,7 @@
 
 ### 4.4 圆角与尺寸
 
-> Miuix 迁移后，设置分组卡（`SettingsSection`）与首页/配置 hero 主卡改用 Miuix `squircleSurface` / `squircleClip` 超椭圆圆角（16 dp / 20 dp），与 Miuix `WindowDialog`、`WindowBottomSheet` 的 HyperOS 圆角体系一致；不支持 RuntimeShader 的设备自动降级为普通圆角。
+> Miuix 迁移后，内容卡（`NetClashCard`）、设置分组卡（`SettingsSection`）与首页/配置 hero 主卡统一改用 Miuix `squircleSurface` / `squircleClip` 超椭圆圆角（16 dp / 20 dp），与 Miuix `WindowDialog`、`WindowBottomSheet` 的 HyperOS 圆角体系一致；不支持 RuntimeShader 的设备自动降级为普通圆角。进度条统一复用 Miuix `ProgressIndicator`（不定进度为三段滑动/圆弧摆动）。
 
 | 元素 | 规格 |
 | --- | --- |

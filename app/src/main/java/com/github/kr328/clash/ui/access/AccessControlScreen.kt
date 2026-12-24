@@ -26,9 +26,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import com.github.kr328.clash.ui.components.NetClashCard
+import com.github.kr328.clash.ui.components.NetClashCircularProgress as CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -72,7 +71,6 @@ import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.components.NetClashTopBarAction
 import com.github.kr328.clash.ui.components.SectionHeader
 import com.github.kr328.clash.ui.components.SettingDivider
-import com.github.kr328.clash.ui.theme.NetClashDuration
 import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashShapeTokens
@@ -282,14 +280,9 @@ private fun SelectionSummaryCard(
 ) {
     val palette = NetClashPalette.current
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = NetClashShapeTokens.card,
-        colors = CardDefaults.cardColors(
-            containerColor = palette.surfaceCard,
-            contentColor = palette.textPrimary,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    NetClashCard(
+
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             SectionHeader(title = stringResource(R.string.access_section_summary))
@@ -325,14 +318,9 @@ private fun AppsCard(
 ) {
     val palette = NetClashPalette.current
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = NetClashShapeTokens.card,
-        colors = CardDefaults.cardColors(
-            containerColor = palette.surfaceCard,
-            contentColor = palette.textPrimary,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    NetClashCard(
+
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             SectionHeader(

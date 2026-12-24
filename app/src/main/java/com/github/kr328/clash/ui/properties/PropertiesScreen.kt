@@ -1,6 +1,5 @@
 package com.github.kr328.clash.ui.properties
 
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -20,18 +19,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import com.github.kr328.clash.ui.components.NetClashCard
+import com.github.kr328.clash.ui.components.NetClashCircularProgress as CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import com.github.kr328.clash.ui.components.NetClashSnackbarHost
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,7 +59,6 @@ import com.github.kr328.clash.ui.components.SettingsSection
 import com.github.kr328.clash.ui.components.TipsCard
 import com.github.kr328.clash.ui.components.buildStrongText
 import com.github.kr328.clash.ui.theme.NetClashPalette
-import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -446,14 +439,7 @@ private fun ProcessingOverlay(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Card(
-                shape = NetClashShapeTokens.card,
-                colors = CardDefaults.cardColors(
-                    containerColor = palette.surfaceCard,
-                    contentColor = palette.textPrimary,
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-            ) {
+            NetClashCard() {
                 Column(
                     modifier = Modifier.padding(
                         horizontal = NetClashSpacing.xl,

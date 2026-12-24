@@ -13,9 +13,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import com.github.kr328.clash.ui.components.NetClashCard
+import com.github.kr328.clash.ui.components.NetClashCircularProgress as CircularProgressIndicator
 import com.github.kr328.clash.ui.components.motion.NetClashContentSwap
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -37,7 +36,6 @@ import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.log.SystemLogcat
 import com.github.kr328.clash.ui.components.NetClashTopBar
 import com.github.kr328.clash.ui.theme.NetClashPalette
-import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -161,14 +159,9 @@ fun AppCrashedScreen(
                                     bottom = NetClashSpacing.pageBottom,
                                 ),
                         ) {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = NetClashShapeTokens.card,
-                                colors = CardDefaults.cardColors(
-                                    containerColor = palette.surfaceCard,
-                                    contentColor = palette.textPrimary,
-                                ),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                            NetClashCard(
+
+                                modifier = Modifier.fillMaxWidth()
                             ) {
                                 SelectionContainer {
                                     Text(

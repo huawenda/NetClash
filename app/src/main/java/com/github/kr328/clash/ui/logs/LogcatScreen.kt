@@ -23,18 +23,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
+import com.github.kr328.clash.ui.components.NetClashCard
+import com.github.kr328.clash.ui.components.NetClashCircularProgress as CircularProgressIndicator
+import com.github.kr328.clash.ui.components.NetClashLinearProgress as LinearProgressIndicator
+import com.github.kr328.clash.ui.components.NetClashDeterminateLinearProgress as DeterminateLinearProgress
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import com.github.kr328.clash.ui.components.NetClashSnackbarHost
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -417,14 +414,7 @@ private fun ExportProgressOverlay(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Card(
-            shape = NetClashShapeTokens.card,
-            colors = CardDefaults.cardColors(
-                containerColor = palette.surfaceCard,
-                contentColor = palette.textPrimary,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        ) {
+        NetClashCard() {
             Column(
                 modifier = Modifier.padding(
                     horizontal = NetClashSpacing.xl,
@@ -439,7 +429,7 @@ private fun ExportProgressOverlay(
                     color = palette.textPrimary,
                 )
                 if (progress != null) {
-                    LinearProgressIndicator(
+                    DeterminateLinearProgress(
                         progress = { progress.coerceIn(0f, 1f) },
                         modifier = Modifier
                             .width(180.dp)

@@ -290,6 +290,8 @@
 
 ## 6. 组件规范
 
+> **Miuix 组件映射**：主题由 `NetClashTheme` 内嵌 `MiuixTheme` 统一提供，`NetClashTypography` 映射到 Miuix `TextStyles`（`headline1` → `titleMedium`、`body2` → `bodyMedium`、`button` → `labelLarge` 等），NetClash 语义色映射到 Miuix `lightColorScheme/darkColorScheme`（`primary` → `accent`、`onSurface` → `textPrimary`、`surface` → `surfaceCanvas` 等）。基础控件优先复用 Miuix：开关 `Switch` / `SwitchPreference`、设置行 `BasicComponent` / `ArrowPreference`、输入框 `TextField`、按钮 `TextButton`、单选 `RadioButton`、弹窗 `WindowDialog`、底部抽屉 `WindowBottomSheet`、提示条 `SnackbarHost`。下拉菜单因依赖锚点定位与自定义前导图标/分隔线，仍保留自绘 `NetClashDropdownMenu`；底部悬浮导航与顶栏为项目定制视觉，保留自绘并用同一套 Miuix 配色。
+
 ### 6.1 GroupedCard
 
 用途：设置分组、功能列表、联系人分组、代理组容器。
@@ -372,6 +374,7 @@ GroupedCard
 - 标题 `rowTitle`，说明 `rowSubtitle`，右侧值 `rowValue`。
 - 可操作的值或操作文字使用 `accentText`，普通信息值使用 `textSecondary`。
 - 整行作为点击区域，点击后可进入下一级或弹出选择器。
+- 复用 Miuix `BasicComponent` / `ArrowPreference`：有值且可点击时右对齐显示值（不显示箭头），无值且可点击时显示 Miuix `Next` 箭头，不可点击时值过长可点击展开完整文本。
 
 ### 6.4 SwitchRow
 
@@ -379,11 +382,8 @@ GroupedCard
 
 规格：
 
-- 整行执行 `toggleable`，不是只让 Switch 可点。
-- 单行文字最小高度 `50 dp`；带副标题时使用 `64 dp`。
-- 右侧 Switch 约 `34 × 20 dp`；开启 `accent`，关闭 `controlOff`。
-- 文字区与 Switch 的间距至少 `16 dp`。
-- Switch 右侧内边距 `20 dp`。
+- 复用 Miuix `SwitchPreference`（整行 `Role.Switch` 可点，不是只让 Switch 可点），`Switch` 复用 Miuix `Switch` + `SwitchColors`（开启轨道 `accent`、关闭轨道 `controlOff`、白色滑块）。
+- 行高取 Miuix `BasicComponent` 最小 `56 dp`；带副标题时随内容自然增高。左右内边距 `rowHorizontal 20 dp`。
 - 分隔线绘制在行高内部，不额外增加整行高度。
 - 状态必须同时通过开关位置和颜色表达。
 - 设置行整体禁用时，文字和控件统一降低透明度，但不能变成不可辨识的浅灰。
@@ -487,10 +487,9 @@ NetClash 弹窗基于 **Miuix `WindowDialog`** 实现（窗口级弹窗，无需
 
 ### 6.12 提示条（Snackbar / Toast）
 
-- 全应用统一使用 `NetClashSnackbarHost`，不复用 Material3 默认深色直角 Snackbar。
-- 容器复用 `FloatingSurface`：`surfaceFloating` 底、`16 dp` 圆角、`1 dp` 高光描边、`10 dp` 柔和阴影，最大宽度 `340 dp`。
-- 文案居中、`bodyMedium`、`textPrimary`；内边距左右 `18 dp`、上下 `12 dp`；位置沿用各页面底部内容留白，浮于悬浮导航之上。
-- 短提示为紧凑胶囊卡片，长提示在最大宽度内换行，最多两行由 `SnackbarHostState` 时长控制。
+- 全应用统一使用 `NetClashSnackbarHost` → Miuix `SnackbarHost` + Miuix `SnackbarHostState`，不复用 Material3 默认深色直角 Snackbar。
+- 容器与动效由 Miuix `SnackbarDefaults` 提供，配色取自 `MiuixTheme.colorScheme`（`surfaceContainer` 底、`onSurfaceContainer` 文字），与 NetClash 卡片色一致；支持滑动关闭与消息队列。
+- 位置沿用各页面底部内容留白，浮于悬浮导航之上；提示时长由 `SnackbarHostState.showSnackbar` 控制。
 
 ## 7. 页面原型
 
@@ -614,7 +613,7 @@ NetClash 对应页面：
   - 忙碌：图标替换为 `18 dp` 进度圈，按钮禁用但保持文案与尺寸。
 - 状态变化只切换颜色与图标语义，不新增入场动画（动效见 `ui-motion-spec.md` 阶段 3）。
 
-- 公网出口信息不再单独占卡片：改为底部抽屉，触发方式为点击连接主卡右侧的**节点名或出口 IP 区域**。抽屉复用弹窗体系遮罩（浅色 `42%` / 暗色 `56%`）与 `NetClashBottomSheet`：从底部滑入（`220 ms`），顶部 `20 dp` 圆角、`surfaceCard` 底，无阴影；顶部居中 `36 × 4 dp` 拖动条，标题“公网出口”`18 sp` Bold 左对齐 `cardPadding 20 dp`。内容为 5 行只读信息（复用 `SettingRow`，关闭其内置分隔线），顺序 IPv4、IPv6、ISP、ASN、位置（`country · region · city` 去重后用 ` · ` 连接）；行间分隔线使用 `1 dp` `divider`，**左右各内缩 `rowHorizontal 20 dp` 等距**（不沿用设置页单侧缩进样式）。**仅在已连接时获取数据；未连接时清空并全部显示短线 `-` 占位，不展示当前网络的直连出口信息**；已连接但某项失败同样显示 `-`。数据仅参考 NetScope 的功能实现：IPv4（`ipv4.icanhazip.com` → `v4.ident.me`）、IPv6（`ipv6.icanhazip.com` → `v6.ident.me`）、归属（`ipwho.is`：`connection.isp/org`、`connection.asn` → `ASxxxx`、`country/region/city`），`6 s` 超时；**所有查询必须经本机 Clash 本地 HTTP 代理发出**（`TunModule.listenHttp()` 地址写入 `ServiceStore.httpProxyHost/httpProxyPort`，应用侧用 `Proxy.Type.HTTP` 直连该回环端口），否则自身流量绕过 VPN 会拿到直连出口 IP；启动时等待代理端口就绪（最多 `5 s`），断开/节点变化时取消并重新请求，断开清空数据。IPv4 同时用于连接主卡第二行。
+- 公网出口信息不再单独占卡片：改为底部抽屉，触发方式为点击连接主卡右侧的**节点名或出口 IP 区域**。`NetClashBottomSheet` 复用 Miuix `WindowBottomSheet`：贴底材质、遮罩、拖拽关闭与 `SheetMotion.Default` 动效；背景 `surfaceCard`、拖动条 `divider`、标题“公网出口”由 `WindowBottomSheet(title = ...)` 居中渲染，返回/拖拽/点外部关闭由 `onDismissRequest` 通知调用方移除组件，避免 Dialog 窗口残留。内容为 5 行只读信息（复用 `SettingRow`，关闭其内置分隔线），顺序 IPv4、IPv6、ISP、ASN、位置（`country · region · city` 去重后用 ` · ` 连接）；行间分隔线使用 `1 dp` `divider`，**左右各内缩 `rowHorizontal 20 dp` 等距**（不沿用设置页单侧缩进样式）。**仅在已连接时获取数据；未连接时清空并全部显示短线 `-` 占位，不展示当前网络的直连出口信息**；已连接但某项失败同样显示 `-`。数据仅参考 NetScope 的功能实现：IPv4（`ipv4.icanhazip.com` → `v4.ident.me`）、IPv6（`ipv6.icanhazip.com` → `v6.ident.me`）、归属（`ipwho.is`：`connection.isp/org`、`connection.asn` → `ASxxxx`、`country/region/city`），`6 s` 超时；**所有查询必须经本机 Clash 本地 HTTP 代理发出**（`TunModule.listenHttp()` 地址写入 `ServiceStore.httpProxyHost/httpProxyPort`，应用侧用 `Proxy.Type.HTTP` 直连该回环端口），否则自身流量绕过 VPN 会拿到直连出口 IP；启动时等待代理端口就绪（最多 `5 s`），断开/节点变化时取消并重新请求，断开清空数据。IPv4 同时用于连接主卡第二行。
 
 - 连接主卡下方新增「延迟检测」卡片：直接复用设置一级页样式 `SettingsSection(dividers = false)` + `HubRow`（带彩色渐变图标块）：标题行 `SectionHeader` 不带右侧按钮；页面顶部支持下拉刷新（`Modifier.pullToRefresh`），指示器使用 NetClash 材质：`surfaceFloating` 圆形底 + `accentStrong` 进度色，停在顶栏下方居中；下拉松手后刷新状态、公网出口（已连接时）与全部延迟检测，完成后收起。4 行固定顺序：百度（真实品牌图标 `ic_brand_baidu` 白标 + 品牌蓝 `#2932E1`，副标题 `www.baidu.com`）、腾讯（`ic_brand_qq` + `#12B7F5`，`www.qq.com`）、GitHub（`ic_brand_github` + `#24292F`，`github.com`）、Google（`ic_brand_google` + `#4285F4`，`www.google.com`）；行尾值 `titleSmall` 右对齐。延迟分档沿用全局 `latencyFastColor/NormalColor/SlowColor` 与阈值：≤100 ms 绿、≤300 ms 黄、>300 ms 或失败红；失败显示“超时”/“不可达”/“检测失败”，检测中显示“…”；未测显示 `-`。实现仅参考 NetScope：4 个 HTTPS 目标并行请求，只等响应头不读响应体，含 DNS/TLS；`4 s` 超时；**不依赖连接状态**：已连接时经本机 Clash HTTP 代理测试，未连接时直连测试，页面进入/刷新、连接启停、节点变化时自动测试，也可通过首页下拉刷新重新检测。
 

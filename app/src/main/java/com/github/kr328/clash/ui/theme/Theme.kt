@@ -152,7 +152,18 @@ fun NetClashTheme(
         )
     }
 
-    MiuixTheme(controller = controller) {
+    val miuixTextStyles = MiuixTheme.textStyles.copy(
+        paragraph = NetClashTypography.bodyLarge,
+        body1 = NetClashTypography.bodyLarge,
+        body2 = NetClashTypography.bodyMedium,
+        button = NetClashTypography.labelLarge,
+        footnote1 = NetClashTypography.bodySmall,
+        headline1 = NetClashTypography.titleMedium,
+        headline2 = NetClashTypography.titleSmall,
+        subtitle = NetClashTypography.titleMedium,
+    )
+
+    MiuixTheme(controller = controller, textStyles = miuixTextStyles) {
         MaterialTheme(
             colorScheme = if (darkTheme) NetClashDarkColorScheme else NetClashLightColorScheme,
             typography = NetClashTypography,

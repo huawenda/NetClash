@@ -43,7 +43,6 @@ import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.design.model.DarkMode
 import com.github.kr328.clash.design.store.UiStore
 import com.github.kr328.clash.ui.NetClashApp
-import com.github.kr328.clash.ui.miuix.MiuixProbeScreen
 import com.github.kr328.clash.ui.theme.NetClashDuration
 import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashTheme
@@ -88,12 +87,6 @@ class ComposeMainActivity : ComponentActivity() {
                     isAppearanceLightStatusBars = !darkTheme
                     isAppearanceLightNavigationBars = !darkTheme
                 }
-            }
-
-            // 临时 Miuix 验证入口：--ez miuix_probe true
-            if (intent?.getBooleanExtra("miuix_probe", false) == true) {
-                MiuixProbeScreen(onBack = { finish() })
-                return@setContent
             }
 
             NetClashTheme(darkTheme = darkTheme) {

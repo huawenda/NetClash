@@ -118,6 +118,7 @@ import com.github.kr328.clash.ui.theme.NetClashShapeTokens
 import com.github.kr328.clash.ui.theme.NetClashSpacing
 import kotlinx.coroutines.delay
 import java.util.concurrent.TimeUnit
+import top.yukonga.miuix.kmp.squircle.squircleClip
 
 @Composable
 fun ProfilesRoute(
@@ -769,7 +770,7 @@ private fun ActiveProfileCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(NetClashShapeTokens.hero)
+            .squircleClip(cornerRadius = 20.dp)
             .drawBehind {
                 drawRect(brush = cardBrush)
                 val glowRadius = size.width * 0.95f

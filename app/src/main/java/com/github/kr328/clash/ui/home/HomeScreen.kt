@@ -101,6 +101,7 @@ import com.github.kr328.clash.ui.theme.latencyNormalColor
 import com.github.kr328.clash.ui.theme.latencySlowColor
 import kotlin.math.cos
 import kotlin.math.sin
+import top.yukonga.miuix.kmp.squircle.squircleClip
 
 @Composable
 fun HomeRoute(
@@ -459,7 +460,7 @@ private fun ConnectionCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(NetClashShapeTokens.hero)
+            .squircleClip(cornerRadius = 20.dp)
             .drawBehind {
                 drawRect(brush = cardBrush)
                 val glowCenter = if (running) Offset(0f, 0f) else Offset(size.width, 0f)

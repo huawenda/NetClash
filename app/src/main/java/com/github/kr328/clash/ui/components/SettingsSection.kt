@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -15,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.dp
 import com.github.kr328.clash.ui.theme.NetClashPalette
-import com.github.kr328.clash.ui.theme.NetClashShapeTokens
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 
 internal val LocalSettingsSectionDividers = staticCompositionLocalOf { false }
 
@@ -30,14 +28,13 @@ internal fun SettingsSection(
 ) {
     val palette = NetClashPalette.current
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = NetClashShapeTokens.card,
-        colors = CardDefaults.cardColors(
-            containerColor = palette.surfaceCard,
-            contentColor = palette.textPrimary,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .squircleSurface(
+                color = palette.surfaceCard,
+                cornerRadius = 16.dp,
+            ),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),

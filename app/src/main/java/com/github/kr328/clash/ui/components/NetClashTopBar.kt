@@ -42,6 +42,7 @@ import com.github.kr328.clash.ui.theme.NetClashDuration
 import com.github.kr328.clash.ui.theme.NetClashEasing
 import com.github.kr328.clash.ui.theme.NetClashPalette
 import com.github.kr328.clash.ui.theme.NetClashSpacing
+import top.yukonga.miuix.kmp.basic.IconButton
 
 @Composable
 internal fun NetClashTopBar(
@@ -145,21 +146,10 @@ private fun FloatingBackButton(
     modifier: Modifier = Modifier,
 ) {
     val palette = NetClashPalette.current
-    val interaction = remember { MutableInteractionSource() }
-    val indication: Indication = LocalIndication.current
 
-    Box(
-        modifier = modifier
-            .size(NetClashSpacing.minTouchTarget)
-            .netClashPressScale(interaction, pressedScale = 0.94f)
-            .clip(CircleShape)
-            .clickable(
-                interactionSource = interaction,
-                indication = indication,
-                role = Role.Button,
-                onClick = onBack,
-            ),
-        contentAlignment = Alignment.Center,
+    IconButton(
+        onClick = onBack,
+        modifier = modifier.size(NetClashSpacing.minTouchTarget),
     ) {
         FloatingSurface(
             modifier = Modifier.size(NetClashSpacing.topBarButtonSize),

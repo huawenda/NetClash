@@ -189,6 +189,8 @@
 
 ### 4.4 圆角与尺寸
 
+> Miuix 迁移后，设置分组卡（`SettingsSection`）与首页/配置 hero 主卡改用 Miuix `squircleSurface` / `squircleClip` 超椭圆圆角（16 dp / 20 dp），与 Miuix `WindowDialog`、`WindowBottomSheet` 的 HyperOS 圆角体系一致；不支持 RuntimeShader 的设备自动降级为普通圆角。
+
 | 元素 | 规格 |
 | --- | --- |
 | 内容卡片 | `16 dp` 圆角 |
@@ -201,7 +203,7 @@
 | 顶栏右侧操作胶囊 | 高 `46 dp`，圆角全圆；双按钮约 `84 × 46 dp`（实测 `292 × 162 px`），单按钮 `46 × 46 dp` 正圆 |
 | 底部悬浮导航 | 高 `55.5 dp`，圆角全圆（实测 `194 px`） |
 | 导航选中胶囊 | 约 `82 × 48 dp`，圆角全圆 |
-| Switch | 轨道约 `34 × 20 dp` |
+| Switch | 复用 Miuix `Switch` / `SwitchColors`，轨道 `accent`（开）/ `controlOff`（关），白色滑块 |
 | Slider 拇指 | `12–14 dp` |
 | Slider 轨道 | `4–5 dp` |
 | 分隔线 | `1 dp` |
@@ -306,7 +308,7 @@ GroupedCard
 
 规格：
 
-- 背景 `surfaceCard`，圆角 `16 dp`。
+- 背景 `surfaceCard`，16 dp Miuix 超椭圆圆角（`squircleSurface`）。
 - 卡片间距 `12 dp`。
 - 可选分组标题放在卡片内部顶部，高 `40–44 dp`，左内边距 `20 dp`。
 - 分组标题使用 `sectionTitle` 和 `accentText`。
